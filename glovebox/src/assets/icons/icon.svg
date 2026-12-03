@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The Digital Glove Box app icon: a stitched gold leather document pouch
+       with papers peeking out and a car on the strap's snap, on navy.
+       Source for icon-192.png, icon-512.png and apple-touch-icon.png.
+       The pouch stays inside the central safe circle (radius ~190 of 256). -->
+  <defs>
+    <!-- Leather: warm gold, lit from the top-left -->
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d77a"/>
+      <stop offset="0.45" stop-color="#d4af37"/>
+      <stop offset="1" stop-color="#9c7a1f"/>
+    </linearGradient>
+    <linearGradient id="leatherDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8921f"/>
+      <stop offset="1" stop-color="#7d6117"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf7ea"/>
+      <stop offset="1" stop-color="#e8dfc2"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#16264a"/>
+      <stop offset="1" stop-color="#0b1730"/>
+    </radialGradient>
+  </defs>
+  <!-- Full-bleed navy background (maskable: the launcher may crop to a circle/squircle) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- B) Stitched leather document pouch with papers peeking out and a car emblem on the strap -->
+  <g>
+    <!-- back panel -->
+    <rect x="130" y="176" width="252" height="206" rx="28" fill="url(#leatherDark)"/>
+    <!-- papers -->
+    <g transform="rotate(-7 220 200)">
+      <rect x="160" y="122" width="132" height="160" rx="8" fill="url(#paper)" stroke="#0b1730" stroke-opacity="0.25" stroke-width="2"/>
+      <rect x="178" y="146" width="96" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/><rect x="178" y="164" width="96" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/><rect x="178" y="182" width="57.599999999999994" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/>
+    </g>
+    <g transform="rotate(6 290 200)">
+      <rect x="218" y="118" width="132" height="160" rx="8" fill="url(#paper)" stroke="#0b1730" stroke-opacity="0.25" stroke-width="2"/>
+      <rect x="236" y="142" width="96" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/><rect x="236" y="160" width="96" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/><rect x="236" y="178" width="57.599999999999994" height="7" rx="3.5" fill="#0b1730" opacity="0.35"/>
+    </g>
+    <!-- front pocket -->
+    <path d="M118 232 Q256 214 394 232 V354 Q394 390 358 390 H154 Q118 390 118 354 Z" fill="url(#leather)"/>
+    <path d="M118 232 Q256 214 394 232 V354 Q394 390 358 390 H154 Q118 390 118 354 Z" fill="url(#sheen)"/>
+    <path d="M132 246 Q256 230 380 246 V352 Q380 376 356 376 H156 Q132 376 132 352 Z" fill="none" stroke="#0b1730" stroke-opacity="0.55" stroke-width="5" stroke-dasharray="12 9" stroke-linecap="round"/>
+    <!-- strap -->
+    <path d="M222 220 H290 V300 Q290 318 256 330 Q222 318 222 300 Z" fill="url(#leatherDark)"/>
+    <path d="M232 228 H280 V298 Q280 310 256 318 Q232 310 232 298 Z" fill="none" stroke="#0b1730" stroke-opacity="0.55" stroke-width="4" stroke-dasharray="12 9" stroke-linecap="round"/>
+    <!-- snap with a small car -->
+    <circle cx="256" cy="292" r="30" fill="#0b1730" stroke="#f3d77a" stroke-width="5"/>
+    <path d="M236 298 L240 287 Q242 282 248 282 H264 Q270 282 272 287 L276 298 Q278 300 276 302 H236 Q234 300 236 298 Z" fill="#f3d77a"/>
+    <circle cx="245" cy="303" r="5" fill="#f3d77a"/><circle cx="267" cy="303" r="5" fill="#f3d77a"/>
+  </g>
+</svg>

@@ -1,0 +1,135 @@
+/* ---------- Profile screen ---------- */
+.profile-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* Same navy leather panel used on the intro page */
+.profile-panel {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 40px 22px 32px;
+  border-radius: 28px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 30% 10%, rgba(255,255,255,0.06), transparent 60%),
+    linear-gradient(160deg, var(--navy-light), var(--navy) 55%, var(--navy-dark));
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 40px rgba(0,0,0,0.4);
+}
+
+.profile-panel::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 2px dashed var(--stitch);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.profile__header h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.profile__lead {
+  margin: 12px auto 24px;
+  max-width: 290px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #e9e1c7;
+}
+
+/* ---------- Form ---------- */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.field input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: 14px;
+  background: rgba(11, 23, 48, 0.7);
+  color: #f4efdc;
+  font-family: inherit;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Hide the spinner buttons on number inputs so the field looks tidy */
+.field input[type="number"]::-webkit-outer-spin-button,
+.field input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.field input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.field input:focus {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+  border-color: var(--gold);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #e8a0a0;
+}
+
+.field-hint {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(233, 225, 199, 0.7);
+}
+
+.field-error {
+  min-height: 1.2em;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #f3c1c1;
+}
+
+.profile__note {
+  margin: 4px 2px 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  font-style: italic;
+  text-align: center;
+  color: rgba(233, 225, 199, 0.7);
+}
+
+.profile__cta {
+  margin-top: 8px;
+  align-self: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-btn { animation: none; }
+}

@@ -1,0 +1,285 @@
+# The Digital Glove Box
+
+A Progressive Web App for Jamaican drivers to keep a Certificate of Fitness and a Certificate of Registration (eMVRC) organised on their phone.
+
+This is an early build. The dashboard still uses clearly labelled sample placeholder data, and documents are not encrypted yet.
+
+## Folder layout
+
+```
+glovebox/
+  index.html              Lock screen (app start)
+  manifest.json           PWA manifest
+  sw.js                   Service worker (small app shell + big libraries cached on first use)
+  README.md
+  src/pages/              The other screens
+    intro.html
+    profile.html
+    documents.html
+    dashboard.html        Dashboard, including the slide-out Settings drawer (pamphlet folds)
+    terms.html            Draft Terms & Conditions and Privacy Notice
+  src/css/
+    base.css              Shared colours, typography, and the gold button
+    lock.css              Lock-screen wallet only
+    intro.css, profile.css, documents.css, dashboard.css
+    settings.css          Settings drawer; terms.css for the terms page
+    navbar.css            Navigation (bottom bar / side rail / top bar) and the "Coming soon" toast
+    layout.css            Phone-sideways and desktop page layouts (load last)
+  src/js/
+    theme.js              Applies saved accent/leather/text size on every page (load first)
+    storage.js            Helpers for the dgb_ localStorage keys (non-sensitive flags/settings)
+    secure-store.js       Encrypted vault: saved files + details (IndexedDB + AES-GCM)
+    loader.js             Lazy loading: DGBLoad.use("viewer") etc. fetches a part the first time it's needed
+    pdf-loader.js         Loads pdf.js on demand; draws PDF pages (one shared worker, memory caps)
+    vehicle-check.js      Compares the fitness and registration (same vehicle?)
+    doc-viewer.js         Full-screen hand-over viewer (css: doc-viewer.css)
+    device-lock.js        Device unlock: the light, everyday part (on/off, mode, messages)
+    device-lock-core.js   Device unlock: the passkey (WebAuthn, PRF) code, loaded on first use
+    lock-guard.js         In the <head> of private pages: redirects when locked, auto-lock
+    lock-screen.js        Lock screen: Get started / Unlock / Reset glove box
+    doc-rules.js, doc-sig.js, doc-check.js   Document checks (see below)
+    settings.js           Settings drawer + pamphlet fold animation (loaded when Settings first opens)
+    navbar.js             Builds the navigation bar (dashboard, documents and terms)
+    layout.js             Tells the page which layout is showing; keeps your place on rotation
+    register-sw.js        Registers sw.js (used on every page)
+    profile.js, documents.js, dashboard.js
+    vendor/               pdf.js and jsQR (jQuery stays on the CDN)
+  src/assets/icons/       App icons: icon.svg (source) -> icon-192/512.png, icon-maskable.svg -> icon-maskable-512.png, apple-touch-icon.png, favicon.svg/.png
+  src/assets/images/      Images used by the app (none yet)
+  docs/previews/          Screenshot previews of each screen
+```
+
+## How to run it
+
+The app uses `localStorage` and a service worker, so it needs to be opened over **http**, not as a `file://` page.
+
+**VS Code Live Server**
+
+1. Open the `glovebox` folder in VS Code (the folder that contains `index.html`).
+2. Install the [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) extension if you don't have it.
+3. Right-click `index.html` and choose **Open with Live Server**.
+
+**Python (any folder)**
+
+From the `glovebox` folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit http://127.0.0.1:8000/ in your browser.
+
+If you start the server in a parent folder, open http://127.0.0.1:8000/glovebox/ instead so the paths in the service worker and manifest still resolve.
+
+jQuery 3.7.1 is loaded from the official CDN (`https://code.jquery.com`), so the profile, documents, and dashboard screens need a network connection the first time they load.
+
+## Settings animation
+
+The Settings drawer slides in and its front cover swings open. Each section
+(Profile, Customization, App settings, About) then unfolds in three pamphlet
+folds (about 800ms in total; the cover swing is also 800ms), and folds shut again in reverse. Only one section is open at a time.
+The timings live at the top of `src/js/settings.js` and in `src/css/settings.css`;
+keep the two in step. With "reduce motion" switched on in the phone's settings,
+everything simply shows and hides.
+
+After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v12`).
+
+## Navigation bar
+
+`src/js/navbar.js` adds the navigation (Home, Documents, Share, Settings) to any page
+whose `<body>` has a `data-nav` attribute and that links `navbar.css` and jQuery.
+It is used on the dashboard (`data-nav="home"`), documents (`data-nav="documents"`)
+and terms page (`data-nav="terms"`), not on the lock screen or onboarding screens.
+Share shows a "Coming soon" message for now. There is one menu in the page; CSS
+moves it depending on the layout (below), so nothing is rebuilt when you rotate.
+
+## Layouts (phone upright, phone sideways, desktop)
+
+| Layout | When | Menu | Pages |
+| --- | --- | --- | --- |
+| Phone upright | default (no media query) | bar along the bottom | one column, as before |
+| Phone sideways | `(orientation: landscape) and (max-height: 500px)` | rail down the right edge (or left) | spread out: lock screen in two halves, dashboard in two columns, intro cards two across |
+| Desktop | `(min-width: 1024px) and (min-height: 501px)` | top bar: app name left, tabs right | wider pages; dashboard in three columns |
+
+- **Tablets:** held upright (e.g. 768 x 1024) they use the phone-upright layout, with
+  the bottom bar where your thumbs are; turned sideways at 1024px or wider they get
+  the desktop layout. A sideways phone is caught first by the 500px height limit.
+- **Navigation side:** Settings > Customization > *Navigation side* (Right hand / Left
+  hand) moves the sideways rail, and the zoom tools in the hand-over viewer, to that
+  edge. Saved as `dgb_navSide`; `theme.js` applies it to `<html data-nav-side>` before
+  the page draws, so the rail never jumps across.
+- **Settings drawer:** sideways it slides out from beside the rail (never over it), from
+  the rail's side; on desktop it is a 440px panel from the right, under the top bar.
+  While it is open the menu stays usable: Settings closes it, Home just closes it.
+- **Desktop dashboard extras:** *Upcoming expiries* (your real certificates' dates),
+  *Your glove box* (what's saved on this device) and *Recent activity* (when you added
+  things). Insurance and licence remain clearly labelled samples. *Upcoming expiries*
+  also shows sideways; upright phones keep the original layout.
+- **Rotation:** `layout.js` sets `<html data-layout="portrait|landscape|desktop">`,
+  remembers which part of the page you were looking at, scrolls back to it after the
+  layout changes, and fires a `dgb:layoutchange` event. Open drawers, sections and the
+  viewer stay open; the viewer keeps the same document and redraws it sharp.
+- **Safe areas:** the rail, bar and pages pad for notches and rounded corners with
+  `env(safe-area-inset-*)` on whichever side the phone is turned.
+- All tap targets are at least 44 x 44px in every layout.
+
+Tip while developing: the service worker serves cached files first, so after an
+edit you may see the old version. In Chrome DevTools > Application > Service workers,
+tick "Update on reload" (or "Bypass for network").
+
+## Document checks (documents screen)
+
+When a file is picked under "It's already on my phone", the app checks it on the
+phone before saving anything. Nothing is uploaded.
+
+| File | What it does |
+|---|---|
+| `src/js/doc-rules.js` | The labels, formats, size limit, official websites, CGDS "made by" details and the list of risky PDF features. **Edit this** to tune the checks. |
+| `src/js/doc-sig.js` | Reads a PDF's digital signature (if any) and checks it with Web Crypto. |
+| `src/js/doc-check.js` | Runs all the checks and builds the results checklist. |
+| `src/js/vehicle-check.js` | Compares the two certificates: chassis (main check), plate, engine no., make, year, colour. |
+| `src/js/vendor/` | pdf.js 4.10.38 (reads PDF text, draws pages) and jsQR 1.4.0. See its README. |
+
+Checks, in order:
+
+1. **File** - real type from the first bytes (PDF, JPEG, PNG), 10 MB limit, SHA-256 fingerprint, same file as already saved.
+2. **Hidden code** - the file is refused ("Can't use this file: it contains hidden code") if it has
+   JavaScript, open/page actions (`/AA`, `/OpenAction` scripts), launch/submit/import actions, links into other
+   files (`/GoToR`, `/GoToE`), attached files, rich media/Flash/3D/movies/sounds or XFA forms. pdf.js is asked
+   too (scripts, attachments, form scripts, bookmarks, annotations). Links to non-`.gov.jm` websites are a warning.
+   A plain digital-signature box is *not* hidden code: pdf.js 4.x's `hasJSActions()` answers "yes" for every
+   signed PDF (signature fields have no `actions` entry), so that one case is excused and each signature box is
+   checked for scripts on its page instead (hidden ones too). Regression suite: `glovebox-tools/doc-check-suite.mjs`.
+   Pictures are re-drawn through a canvas before saving, which strips location data and anything hidden inside.
+3. **Edited after it was issued?** - amber if the PDF has more than one saved version (`%%EOF`) or a
+   "modified" date different from its "created" date.
+4. **Which certificate** and **"made by"** - CGDS PDFs carry Author "ICT Authority", Subject "CGDS Certificate
+   Service", Producer OpenPDF, Creator JasperReports. Different values are amber. These are easy to fake, so this
+   only catches obvious copies.
+5. **Details** - certificate no., Ctrl no. (fitness), LA / RCPT / TXN no. (registration), MVID, chassis, plate,
+   engine no., make, model, year, colour, dates. Only the **format** of the numbers is checked; only ITA/TAJ can
+   confirm them (use "Verify on official site").
+6. **Same vehicle** - fitness + registration are treated as one vehicle. A mismatch warns before saving
+   ("Save anyway" / "Choose a different file"). A new certificate for the same vehicle with a different number
+   shows "Looks like a replacement certificate".
+7. **Signature / QR** - CGDS certificates currently have neither, so these show as neutral info. Signed PDFs
+   and QR codes from other sources are still checked.
+
+The signature check can't confirm the signing certificate belongs to the government
+(no root/revocation check on the phone). Add a signer fingerprint to
+`TRUSTED_SIGNER_FINGERPRINTS` in `doc-rules.js` if one is ever published.
+Unsigned PDFs (like CGDS ones) can't prove they weren't changed byte-for-byte; the
+official CGDS portal is the only place that can confirm a certificate.
+
+## Encrypted storage
+
+Saved documents live in `src/js/secure-store.js`:
+
+- The **file itself** and the **details read from it** are encrypted with AES-GCM (256-bit) using Web Crypto,
+  and stored in IndexedDB (`dgb-vault`). Each save uses a new random IV.
+- The key is a **non-extractable** CryptoKey kept in IndexedDB: scripts can use it, but can't read it out.
+- The SHA-256 of the file is stored (encrypted) and checked every time the document is opened. If it can't
+  be decrypted or the fingerprint doesn't match, the dashboard shows a red tamper warning.
+- localStorage only keeps flags such as "a fitness certificate was added". Older versions' details are moved
+  into the vault automatically.
+- The dashboard's "Vehicle check" card and the card overlay (which draws the saved PDF or picture) read the vault.
+- Settings > Clear all data also deletes the vault. The app asks the browser to keep its storage (`navigator.storage.persist()`).
+
+**Honest limits:** the documents are encrypted at rest in the browser, so they can't be found and read or
+quietly edited by browsing the phone's files. Without Device unlock, **anyone who can open the app on the
+phone can view them**. Encryption also doesn't stop someone deleting the app's data.
+
+## Showing documents (hand-over viewer)
+
+Three taps: unlock (face / fingerprint / PIN), tap a certificate tile, hand the phone over.
+
+- Tapping a real certificate tile opens the **actual saved file** full screen (`doc-viewer.js`): every PDF page
+  drawn with pdf.js on a white background, scroll between pages, zoom with + / - or pinch; pictures shown as saved.
+- The other documents are tabs in the same viewer (swipe sideways). Insurance and licence are "coming soon"
+  placeholders, never real.
+- A small "Unchanged since you added it" badge shows the vault's fingerprint check passed (red warning if not).
+- Extracted details only behind the small "Details" toggle.
+- While it's open the rest of the app is out of reach: no nav bar or settings, Back stays in the viewer.
+  Leaving needs the owner: the phone's lock if Device unlock is on, otherwise **press and hold Close**.
+- The screen is kept awake while viewing (Screen Wake Lock, where supported).
+- Sample tiles (and certificates not added yet) still open the sample card overlay.
+
+## Device unlock (face, fingerprint or phone PIN)
+
+Turn on in Settings > App settings > Device unlock, or from the offer after adding a document. Once on,
+the lock screen button becomes **Unlock**.
+
+- Uses a **passkey** on the phone's built-in authenticator (WebAuthn:
+  `authenticatorAttachment: "platform"`, `userVerification: "required"`, `residentKey: "preferred"`).
+  The app never sees a face, fingerprint or PIN.
+- **Key-level lock (PRF):** if the passkey supports the WebAuthn PRF extension, its secret (released only after
+  verification) is turned into a key (HKDF) that wraps the vault's data key (AES-GCM). At rest only the wrapped
+  key is stored, so the documents can't be decrypted until you unlock. While unlocked, a non-extractable copy of
+  the data key works only for this session and is deleted when the app locks.
+- **App gate (no PRF):** the app won't open without verification, but the documents stay encrypted with the
+  phone's app key. Settings says which one you have.
+- **No server:** the challenge is made on the phone and the answer is checked on the phone (credential id,
+  challenge, origin, RP ID hash, user-verified flag, signature with the public key saved at setup). That proves
+  the person at the phone just passed the phone's lock. It isn't an online login.
+- **Auto-lock:** after 5 minutes in the background or unused, and whenever the app is closed (sessionStorage).
+  Private pages (dashboard, documents, profile, intro) redirect to the lock screen when locked.
+- **Lost the passkey?** "Can't unlock? Reset glove box" on the lock screen deletes everything. There is no
+  backdoor. Turning Device unlock off needs one more verification.
+- **Secure page needed:** WebAuthn only works on https or `http://localhost`. VS Code Live Server on
+  `localhost` works on the computer. On a phone, use an https host (e.g. Cloudflare Pages or GitHub Pages);
+  a LAN address like `http://192.168.x.x` won't offer Device unlock.
+- **Support caveats:** PRF needs a recent browser and passkey provider (Chrome on Android with Google Password
+  Manager; Safari on iOS/macOS 18+ with iCloud Keychain). Older iOS, some password managers, and some in-app
+  browsers fall back to the app gate. iOS home-screen apps (standalone PWAs) may keep their session when
+  switched away, so the 5-minute background lock still applies, and iOS may clear the site's storage if the
+  app isn't used for a long time.
+
+## Performance (light on low-memory phones)
+
+Each page only downloads and runs what it shows. Heavier parts arrive the first
+time you use them (`src/js/loader.js`), then stay ready:
+
+| Loaded on demand | When |
+| --- | --- |
+| pdf.js + its worker (1.8 MB), `pdf-loader.js` | first time a PDF is checked or shown |
+| jsQR (250 KB) | first time a QR code needs reading |
+| `doc-rules.js`, `doc-sig.js`, `doc-check.js`, `vehicle-check.js` | when you pick a file to check (started when you tap "It's already on my phone") |
+| `vehicle-check.js` on the dashboard | only once both certificates are saved |
+| `doc-viewer.js` + `doc-viewer.css` | first tap on a real certificate (started when your finger touches it) |
+| `device-lock-core.js` (passkeys) + `secure-store.js` on the lock screen | when Unlock, Reset or a Device unlock switch is about to be used |
+| `settings.js` + `settings.css` | first time Settings opens (or `dashboard.html#settings`) |
+
+- **Scripts use `defer`** (jQuery from the CDN included), so the page paints before they run.
+  No preconnect: jQuery's tag is in `<head>`, so the browser spots it and connects to the CDN
+  straight away anyway, and after the first visit jQuery comes from the service worker.
+- **Memory in the viewer:** each PDF page is a light placeholder shaped like the page; only
+  pages near the screen are drawn (IntersectionObserver), far-away ones are emptied. Only the
+  document on screen holds drawings. Pages are drawn at most 2x screen sharpness (1.5x on
+  phones reporting `navigator.deviceMemory` of 2 GB or less, or with data saver on). One
+  pdf.js worker is shared by all documents and stopped when the viewer closes; PDFs are
+  destroyed, canvases emptied, object URLs revoked. The document checks free their canvases,
+  pages and image bitmaps the same way.
+- **Service worker:** precaches only the app's own small files (about 0.3 MB, was 2.3 MB), so
+  installing is quick on slow data. pdf.js, jsQR and jQuery go into a separate runtime cache
+  the first time they're used (offline from then on). As soon as a real document is saved,
+  the dashboard quietly asks for the PDF reader to be kept, so a saved document can be shown
+  with no signal. The runtime cache survives app updates.
+- **Data saver** (`Save-Data` / `prefers-reduced-data`): no background downloads, and
+  lighter page drawings. Everything still loads when you use it.
+
+Measured in headless Chrome as a low-end phone (360 x 740, CPU slowed 4x, about 1.6 Mbps
+with 150 ms latency, first visit with nothing cached; medians of 3 runs):
+
+| Page | Code before first paint | All code | Ready to use |
+| --- | --- | --- | --- |
+| Lock screen | 37 KB → 26 KB | 55 KB → 39 KB | 0.67 s → 0.63 s |
+| Intro | 23 KB → 24 KB | 27 KB → 27 KB | 0.61 s → 0.61 s |
+| Profile | 109 KB → 23 KB | 115 KB → 115 KB | 0.81 s → 0.82 s (first paint 0.72 s → 0.50 s) |
+| Documents | 126 KB → 40 KB | 248 KB → 178 KB | 1.47 s → 1.11 s |
+| Dashboard | 145 KB → 42 KB | 239 KB → 189 KB | 1.50 s → 1.09 s |
+| Terms | 112 KB → 27 KB | 119 KB → 120 KB | 0.82 s → 0.83 s (first paint 0.75 s → 0.53 s) |
+
+The JavaScript heap stays around 0.6 to 1 MB per page. Showing a 2-page certificate used
+7.7 MB of drawings on a 2x screen and 17 MB on a 3x screen; now 5.1 MB (3 MB on low-memory
+phones). The tools that measure this live outside the project (`cdp-perf.mjs`).
+
