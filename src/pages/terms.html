@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1f3d">
+  <!-- Applies saved colours/text size before the page draws (no flash). -->
+  <script src="../js/theme.js"></script>
+  <title>Terms &amp; Privacy | Digital Glove Box</title>
+  <link rel="manifest" href="../../manifest.json">
+  <!-- App icons: browser tab (SVG, PNG fallback) and iPhone/iPad home screen -->
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/favicon.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <!-- "Add to Home Screen" on iOS: open full-screen, short name, solid status bar -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Glove Box">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/terms.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <!-- Portrait / landscape / desktop layouts for every page -->
+  <link rel="stylesheet" href="../css/layout.css">
+  <!-- Scripts use "defer": they download while the page is read and run in
+       order once it is ready, so they never hold up the first paint. -->
+  <script
+    src="https://code.jquery.com/jquery-3.7.1.min.js"
+    integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+    crossorigin="anonymous" defer></script>
+  <!-- Bottom navigation bar (built by navbar.js) -->
+  <script src="../js/navbar.js" defer></script>
+  <script src="../js/layout.js" defer></script>
+</head>
+<!-- data-nav tells navbar.js which page this is (terms has no tab of its own) -->
+<body data-nav="terms">
+  <main class="terms-screen">
+    <article class="terms-panel">
+      <!-- Back to the dashboard with the About section of Settings open -->
+      <a class="terms-back" href="dashboard.html#settings-about">&larr; Back to settings</a>
+
+      <header class="terms__header">
+        <h1>Terms &amp; Conditions<br>and Privacy Notice</h1>
+        <p class="draft-note" role="note">DRAFT - for review by a Jamaican attorney before launch. Not yet in force.</p>
+        <p class="terms__meta">The Digital Glove Box, version 0.1.0. Last updated: [date].</p>
+      </header>
+
+      <!-- PLACEHOLDERS: [Company name], [address], [contact email], [date] must be
+           filled in, and the whole text reviewed by a Jamaican attorney, before launch. -->
+
+      <section>
+        <h2>1. Accepting these terms</h2>
+        <p>The Digital Glove Box (the "App") is provided by [Company name] ("we", "us"). By using the App you agree to these Terms and to the Privacy Notice below. If you don't agree, please don't use the App.</p>
+      </section>
+
+      <section>
+        <h2>2. What the App does, and what it doesn't</h2>
+        <p>The App lets you keep copies of your vehicle documents, such as your Certificate of Fitness and Certificate of Registration (eMVRC), organised on your own phone so they're easy to find and show.</p>
+        <ul>
+          <li>The App organises copies only. It does <strong>not</strong> issue, renew, verify or replace any official document.</li>
+          <li>The App is <strong>not</strong> affiliated with or endorsed by the Government of Jamaica, the Island Traffic Authority (ITA), Tax Administration Jamaica (TAJ), the Jamaica Constabulary Force, or any insurer.</li>
+          <li>Showing a document in the App does not guarantee that a police officer or any other person will accept it.</li>
+          <li>Some features shown in the App, such as reminders, quick share and the hand-over lock, are marked "coming soon" and are not available yet.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>3. Your responsibilities</h2>
+        <p>You are responsible for keeping your official documents valid and up to date, for renewing them on time, and for carrying or producing whatever the law requires. Only add documents that belong to you or that you are allowed to hold. Keep your phone secure with a screen lock.</p>
+      </section>
+
+      <section>
+        <h2>4. Age</h2>
+        <p>The App is meant for people aged 17 or older, the minimum age to hold a learner's permit in Jamaica. By using it you confirm that you are at least 17.</p>
+      </section>
+
+      <section>
+        <h2>5. Privacy Notice</h2>
+        <p>This notice explains how the App handles personal data, following the Jamaica Data Protection Act, 2020.</p>
+        <h3>Who is responsible</h3>
+        <p>The data controller is [Company name], [address]. Contact: [contact email]. Data protection officer: [name / contact email].</p>
+        <h3>What we collect and why</h3>
+        <ul>
+          <li><strong>First name</strong>, so the App can greet you.</li>
+          <li><strong>Age</strong>, to check that you meet the minimum driving age.</li>
+          <li><strong>Document details you add</strong> (currently the file name and type), so the App can show your documents.</li>
+          <li><strong>Your settings</strong> (colours, text size, reminder and sharing preferences).</li>
+        </ul>
+        <p>We only ask for what the App needs to work (data minimisation). Giving your name and age is not required by any law; the App uses them only for the purposes above.</p>
+        <h3>Where it is stored</h3>
+        <p>In this version, everything is stored only on your phone, in your browser's storage. Your documents and the details read from them are encrypted there. If you turn on Device unlock, the App only opens after your phone's own lock (face, fingerprint or PIN) confirms it's you; we never receive your face, fingerprint or PIN. Without Device unlock, anyone who can open the App on your phone can view them. If you can't unlock, the only way back in is to reset the App, which deletes your data on this phone. It is not sent to us or to anyone else, and we don't sell or share it. If that changes in a future version, we will tell you first and ask for your consent where it's needed.</p>
+        <h3>How long we keep it</h3>
+        <p>Your data stays on your phone until you delete it. You can remove it at any time with <em>Settings &rarr; App settings &rarr; Clear all my data</em>, or by clearing your browser's site data.</p>
+        <h3>Your rights</h3>
+        <p>You can see and change your details in Settings, withdraw your consent by deleting your data, and ask us questions or make a request about your data at [contact email]. You may also contact the Office of the Information Commissioner of Jamaica.</p>
+      </section>
+
+      <section>
+        <h2>6. No warranty</h2>
+        <p>The App is provided "as is" and "as available". As far as the law allows, we make no promises that it will be error-free, always available, or that any information it shows is accurate or current.</p>
+      </section>
+
+      <section>
+        <h2>7. Limitation of liability</h2>
+        <p>As far as the law allows, [Company name] is not liable for any loss or damage arising from your use of the App, including fines, penalties, or a document being refused, lost or out of date. Nothing in these Terms limits any rights you have that cannot be limited under Jamaican law.</p>
+      </section>
+
+      <section>
+        <h2>8. Governing law</h2>
+        <p>These Terms are governed by the laws of Jamaica, and the courts of Jamaica have jurisdiction over any dispute.</p>
+      </section>
+
+      <section>
+        <h2>9. Changes to these terms</h2>
+        <p>We may update these Terms and this Privacy Notice. We will show the new date at the top, and tell you in the App about important changes. Continuing to use the App after a change means you accept the updated Terms.</p>
+      </section>
+
+      <section>
+        <h2>10. Contact</h2>
+        <p>[Company name], [address]. Email: [contact email].</p>
+      </section>
+
+      <a class="terms-back terms-back--bottom" href="dashboard.html#settings-about">&larr; Back to settings</a>
+    </article>
+  </main>
+  <script src="../js/register-sw.js"></script>
+</body>
+</html>

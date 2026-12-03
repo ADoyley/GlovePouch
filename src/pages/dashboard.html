@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1f3d">
+  <!-- Applies saved colours/text size before the page draws (no flash). -->
+  <script src="../js/theme.js"></script>
+  <!-- Sends a locked visitor to the lock screen before anything is drawn -->
+  <script src="../js/lock-guard.js"></script>
+  <title>My Glove Box | Digital Glove Box</title>
+  <link rel="manifest" href="../../manifest.json">
+  <!-- App icons: browser tab (SVG, PNG fallback) and iPhone/iPad home screen -->
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/favicon.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <!-- "Add to Home Screen" on iOS: open full-screen, short name, solid status bar -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Glove Box">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <!-- Portrait / landscape / desktop layouts for every page -->
+  <link rel="stylesheet" href="../css/layout.css">
+  <!-- jQuery 3.7.1 from the official code.jquery.com CDN -->
+  <!-- Scripts use "defer": they download while the page is read and run in
+       order once it is ready, so they never hold up the first paint. -->
+  <script
+    src="https://code.jquery.com/jquery-3.7.1.min.js"
+    integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+    crossorigin="anonymous" defer></script>
+  <script src="../js/storage.js" defer></script>
+  <!-- Encrypted vault and the lazy loader. Loaded on demand by loader.js, not
+       here: the hand-over viewer + pdf.js, the vehicle comparison, the
+       passkey code and the Settings drawer (settings.js + settings.css). -->
+  <script src="../js/secure-store.js" defer></script>
+  <script src="../js/loader.js" defer></script>
+  <script src="../js/device-lock.js" defer></script>
+  <script src="../js/dashboard.js" defer></script>
+  <!-- Navigation bar (built by navbar.js) -->
+  <script src="../js/navbar.js" defer></script>
+  <script src="../js/layout.js" defer></script>
+</head>
+<!-- data-nav tells navbar.js which tab to highlight -->
+<body data-nav="home">
+  <main class="dash-screen">
+    <section class="dash-wallet">
+      <!-- Layout: one column on phones held upright; two columns sideways;
+           three on desktop (side | wallet | extra). See layout.css. -->
+      <div class="dash-layout">
+      <div class="dash-side">
+      <header class="dash__header">
+        <h1>Hello, <span id="dashName">Driver</span></h1>
+        <p class="dash__lead">Your vehicle documents</p>
+      </header>
+
+      <!-- Vehicle check: do the fitness and registration match one vehicle?
+           Filled in by dashboard.js from the encrypted vault. -->
+      <section id="vehicleCheck" class="vehicle-check" aria-live="polite" hidden></section>
+
+      <!-- Desktop only: more at a glance (filled by dashboard.js from data
+           already on this device; insurance/licence are labelled samples). -->
+      <section class="dash-panel dash-panel--wide" id="panelExpiry" aria-labelledby="panelExpiryTitle">
+        <h2 class="dash-panel__title" id="panelExpiryTitle">Upcoming expiries</h2>
+        <div class="dash-panel__body" id="panelExpiryBody"></div>
+      </section>
+      </div>
+
+      <div class="dash-main">
+
+      <!-- Open wallet: clear plastic sleeves, insurance tall on the left,
+           fitness and registration stacked on the right. -->
+      <div class="sleeves">
+        <article class="sleeve sleeve--insurance">
+          <button type="button" class="doc-card" id="card-insurance" data-card="insurance" aria-label="Open sample insurance card"></button>
+        </article>
+        <article class="sleeve sleeve--fitness">
+          <button type="button" class="doc-card" id="card-fitness" data-card="fitness" aria-label="Open sample certificate of fitness"></button>
+        </article>
+        <article class="sleeve sleeve--registration">
+          <button type="button" class="doc-card" id="card-registration" data-card="registration" aria-label="Open sample certificate of registration"></button>
+        </article>
+      </div>
+
+      <!-- Bottom pocket: driver's ID peeks out, with a SECURED stamp -->
+      <div class="pocket">
+        <article class="sleeve sleeve--licence">
+          <button type="button" class="doc-card" id="card-licence" data-card="licence" aria-label="Open sample driver's licence"></button>
+        </article>
+        <div class="secured" aria-label="Secured">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span>Secured</span>
+        </div>
+        <div class="pocket__lip" aria-hidden="true"></div>
+      </div>
+
+      <p class="dash__note">The cards in this wallet are sample placeholders, not real documents.</p>
+      </div>
+
+      <aside class="dash-extra" aria-label="Your glove box at a glance">
+        <section class="dash-panel" aria-labelledby="panelBoxTitle">
+          <h2 class="dash-panel__title" id="panelBoxTitle">Your glove box</h2>
+          <div class="dash-panel__body" id="panelBoxBody"></div>
+        </section>
+        <section class="dash-panel" aria-labelledby="panelActivityTitle">
+          <h2 class="dash-panel__title" id="panelActivityTitle">Recent activity</h2>
+          <div class="dash-panel__body" id="panelActivityBody"></div>
+        </section>
+      </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Larger view of a tapped SAMPLE card. Real certificates open in the hand-over viewer (doc-viewer.js). -->
+  <div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div class="overlay__backdrop" data-close="true"></div>
+    <div class="overlay__sheet">
+      <button type="button" class="overlay__close" id="overlayClose" aria-label="Close">Close</button>
+      <h2 id="overlayTitle" class="visually-hidden">Document</h2>
+      <div id="overlayBody" class="overlay__body"></div>
+    </div>
+  </div>
+
+  <!-- ===================== SETTINGS DRAWER =====================
+       Slides in from the right over a dimmed backdrop, then its front cover
+       swings open like a pamphlet; each section unfolds in hinged panels.
+       Opened by the Settings tab in the bottom nav bar; closed by the X, the backdrop, or Escape.
+       Logic lives in ../js/settings.js, styles in ../css/settings.css. -->
+  <div id="settingsDrawer" class="drawer" hidden>
+    <div class="drawer__backdrop" id="drawerBackdrop"></div>
+
+    <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <header class="drawer__head">
+        <h2 id="drawerTitle">Settings</h2>
+        <button type="button" class="drawer__close" id="settingsClose" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="drawer__body">
+
+        <!-- ---------- Profile ---------- -->
+        <section class="set-section" id="section-profile" data-section="profile">
+          <button type="button" class="set-section__toggle" id="toggle-profile"
+                  aria-expanded="false" aria-controls="content-profile">
+            <span class="set-section__title">Profile</span>
+            <span class="set-section__hint">Name and age</span>
+          </button>
+          <!-- The content is split into hinged "folds" that open like a pamphlet. -->
+          <div class="set-section__content" id="content-profile" role="region"
+               aria-labelledby="toggle-profile" hidden>
+            <form id="setProfileForm" novalidate>
+              <div class="fold">
+              <div class="set-field">
+                <label for="setFirstName">First name</label>
+                <input type="text" id="setFirstName" autocomplete="given-name" maxlength="40"
+                       aria-describedby="setFirstNameError">
+                <p class="set-error" id="setFirstNameError" role="alert"></p>
+              </div>
+              </div>
+              <div class="fold">
+              <div class="set-field">
+                <label for="setAge">Age</label>
+                <input type="number" id="setAge" inputmode="numeric" min="17" max="120" step="1"
+                       aria-describedby="setAgeError">
+                <p class="set-error" id="setAgeError" role="alert"></p>
+              </div>
+              </div>
+              <div class="fold">
+              <button type="submit" class="set-btn">Save profile</button>
+              <p class="set-saved" id="profileSaved" role="status"></p>
+              <a class="set-link" href="documents.html">Edit documents</a>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ---------- Customization ---------- -->
+        <section class="set-section" id="section-customization" data-section="customization">
+          <button type="button" class="set-section__toggle" id="toggle-customization"
+                  aria-expanded="false" aria-controls="content-customization">
+            <span class="set-section__title">Customization</span>
+            <span class="set-section__hint">Colours, text size, menu side</span>
+          </button>
+          <!-- The content is split into hinged "folds" that open like a pamphlet. -->
+          <div class="set-section__content" id="content-customization" role="region"
+               aria-labelledby="toggle-customization" hidden>
+            <div class="fold">
+            <fieldset class="set-group">
+              <legend>Accent colour</legend>
+              <div class="swatches">
+                <label class="swatch"><input type="radio" name="accent" value="gold"><span class="swatch__dot" style="--dot:#d4af37"></span>Gold</label>
+                <label class="swatch"><input type="radio" name="accent" value="silver"><span class="swatch__dot" style="--dot:#c0c6cf"></span>Silver</label>
+                <label class="swatch"><input type="radio" name="accent" value="emerald"><span class="swatch__dot" style="--dot:#3fb37f"></span>Emerald</label>
+                <label class="swatch"><input type="radio" name="accent" value="ruby"><span class="swatch__dot" style="--dot:#d1495b"></span>Ruby</label>
+              </div>
+            </fieldset>
+            </div>
+
+            <div class="fold">
+            <fieldset class="set-group">
+              <legend>Leather colour</legend>
+              <div class="swatches">
+                <label class="swatch"><input type="radio" name="leather" value="navy"><span class="swatch__dot" style="--dot:#14284f"></span>Navy</label>
+                <label class="swatch"><input type="radio" name="leather" value="black"><span class="swatch__dot" style="--dot:#1c1c20"></span>Black</label>
+                <label class="swatch"><input type="radio" name="leather" value="brown"><span class="swatch__dot" style="--dot:#5a3720"></span>Brown</label>
+              </div>
+            </fieldset>
+            </div>
+
+            <div class="fold">
+            <fieldset class="set-group">
+              <legend>Text size</legend>
+              <div class="segmented">
+                <label><input type="radio" name="textSize" value="normal"><span>Normal</span></label>
+                <label><input type="radio" name="textSize" value="large"><span>Large</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="set-group">
+              <legend>Navigation side</legend>
+              <div class="segmented">
+                <label><input type="radio" name="navSide" value="right"><span>Right hand</span></label>
+                <label><input type="radio" name="navSide" value="left"><span>Left hand</span></label>
+              </div>
+              <p class="set-note">When your phone is held sideways, the menu sits on this edge, under your thumb.</p>
+            </fieldset>
+            <p class="set-note">Changes apply straight away and are saved on this phone.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- App settings ---------- -->
+        <section class="set-section" id="section-app" data-section="app">
+          <button type="button" class="set-section__toggle" id="toggle-app"
+                  aria-expanded="false" aria-controls="content-app">
+            <span class="set-section__title">App settings</span>
+            <span class="set-section__hint">Device unlock, reminders, data</span>
+          </button>
+          <!-- The content is split into hinged "folds" that open like a pamphlet. -->
+          <div class="set-section__content" id="content-app" role="region"
+               aria-labelledby="toggle-app" hidden>
+            <div class="fold">
+            <div class="set-row">
+              <label class="set-row__label" for="setReminders">
+                Expiry reminders
+                <span class="soon">Notifications coming soon</span>
+              </label>
+              <input type="checkbox" class="switch" id="setReminders" role="switch">
+            </div>
+
+            <div class="set-row set-row--stack">
+              <label class="set-row__label" for="setShareDuration">
+                Default quick-share length
+                <span class="soon">Quick share coming soon</span>
+              </label>
+              <select id="setShareDuration" class="set-select">
+                <option value="24h">24 hours</option>
+                <option value="3d">3 days</option>
+                <option value="1w">1 week</option>
+                <option value="3w">3 weeks</option>
+              </select>
+            </div>
+
+            </div>
+            <div class="fold">
+            <!-- Device unlock: Face ID / fingerprint / phone PIN (device-lock.js) -->
+            <div class="set-row">
+              <label class="set-row__label" for="setDeviceUnlock">
+                Device unlock
+                <span class="set-row__desc">Use your face, fingerprint or phone PIN to open the app</span>
+              </label>
+              <input type="checkbox" class="switch" id="setDeviceUnlock" role="switch" aria-describedby="deviceUnlockStatus">
+            </div>
+            <p class="set-help" id="deviceUnlockStatus" aria-live="polite"></p>
+            <button type="button" class="set-btn set-btn--ghost" id="lockNowBtn" hidden>Lock now</button>
+
+            </div>
+            <div class="fold">
+            <div class="danger">
+              <button type="button" class="set-btn set-btn--danger" id="clearDataBtn">Clear all my data</button>
+              <div class="danger__confirm" id="clearConfirm" hidden>
+                <p>This removes your name, age, document records and settings from this phone. It can't be undone.</p>
+                <div class="danger__actions">
+                  <button type="button" class="set-btn set-btn--danger" id="clearYes">Yes, clear everything</button>
+                  <button type="button" class="set-btn set-btn--ghost" id="clearNo">Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="set-version">App version <span class="js-version">0.1.0</span></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- About ---------- -->
+        <section class="set-section" id="section-about" data-section="about">
+          <button type="button" class="set-section__toggle" id="toggle-about"
+                  aria-expanded="false" aria-controls="content-about">
+            <span class="set-section__title">About</span>
+            <span class="set-section__hint">The app, terms and privacy</span>
+          </button>
+          <!-- The content is split into hinged "folds" that open like a pamphlet. -->
+          <div class="set-section__content" id="content-about" role="region"
+               aria-labelledby="toggle-about" hidden>
+            <div class="fold">
+            <p>The Digital Glove Box keeps copies of your vehicle documents, like your Certificate of Fitness and Certificate of Registration, organised on your phone so they're easy to show when you need them.</p>
+            </div>
+            <div class="fold">
+            <p>Your documents are saved encrypted on this phone (in the browser's storage), so they can't be read or quietly changed by browsing the phone's files.</p>
+            <p>Turn on <strong>Device unlock</strong> (App settings) so the app only opens with your face, fingerprint or phone PIN, and locks after 5 minutes away. On phones that support it, the documents can't even be decrypted until you unlock; on others it works as an app lock (Settings tells you which). Without it, anyone who can open the app on your phone can view your documents. If you lose access, the only way back in is to reset the glove box, which deletes everything.</p>
+            </div>
+            <div class="fold">
+            <p class="set-disclaimer">It organises copies only. It does not replace the official documents issued to you, and it is not affiliated with the Government of Jamaica, the Island Traffic Authority, Tax Administration Jamaica, or the Jamaica Constabulary Force.</p>
+            </div>
+            <div class="fold">
+            <p class="set-version">Version <span class="js-version">0.1.0</span></p>
+            <a class="set-link" href="terms.html">Terms &amp; Conditions and Privacy Notice</a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Front cover: swings open like a pamphlet when the drawer opens,
+           and swings shut before it slides away. Decorative only. -->
+      <div class="drawer__cover" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.4"/></svg>
+        <span>Settings</span>
+      </div>
+    </aside>
+  </div>
+  <script src="../js/register-sw.js"></script>
+</body>
+</html>

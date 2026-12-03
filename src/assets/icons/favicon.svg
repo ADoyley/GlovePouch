@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Favicon: simplified Glove Box pouch for browser tabs (16-32 px). -->
+  <rect width="64" height="64" rx="12" fill="#0b1730"/>
+  <rect x="13" y="22" width="38" height="30" rx="5" fill="#9c7a1f"/>
+  <rect x="18" y="11" width="18" height="22" rx="2" fill="#f4efdc" transform="rotate(-8 27 22)"/>
+  <rect x="28" y="10" width="18" height="22" rx="2" fill="#fbf7ea" transform="rotate(7 37 21)"/>
+  <path d="M10 28 Q32 25 54 28 V48 Q54 54 48 54 H16 Q10 54 10 48 Z" fill="#d4af37"/>
+  <rect x="27" y="26" width="10" height="13" rx="2" fill="#9c7a1f"/>
+  <circle cx="32" cy="38" r="5.5" fill="#0b1730" stroke="#f3d77a" stroke-width="1.6"/>
+</svg>

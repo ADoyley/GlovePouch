@@ -1,0 +1,551 @@
+/* ---------- Settings: slide-out drawer (opened from the nav bar's Settings tab) ---------- */
+
+/* Gear button in the dashboard wallet's top-right corner */
+.drawer__close:focus-visible,
+.set-btn:focus-visible,
+.set-link:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 3px;
+}
+
+/* ---------- Drawer shell ---------- */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.drawer[hidden] { display: none; }
+
+.drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 9, 18, 0.7);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.drawer__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(88vw, 360px);
+  display: flex;
+  flex-direction: column;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 4px),
+    linear-gradient(160deg, var(--navy-light), var(--navy) 55%, var(--navy-dark));
+  border-left: 2px dashed var(--stitch);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+  transform: translateX(100%);
+  transition: transform 0.28s ease;
+}
+
+/* settings.js adds .is-open one frame after un-hiding, so the slide animates */
+.drawer.is-open .drawer__backdrop { opacity: 1; }
+.drawer.is-open .drawer__panel { transform: translateX(0); }
+
+/* Front cover of the drawer. It starts closed over the sections, then swings
+   open on its left hinge (rotateY) once the drawer has slid in, like the intro
+   pamphlet flaps. settings.js toggles .is-unfolded on the drawer. */
+.drawer__panel { perspective: 1200px; }
+
+.drawer__cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 4px),
+    linear-gradient(160deg, var(--navy-light), var(--navy-dark));
+  border: 2px dashed var(--stitch);
+  box-shadow: inset -18px 0 24px rgba(0, 0, 0, 0.35); /* shade near the fold */
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  backface-visibility: hidden;
+  pointer-events: none;
+  transition: transform 800ms cubic-bezier(.6, .05, .3, 1), opacity 800ms ease; /* = COVER_MS in settings.js */
+}
+
+.drawer__cover svg {
+  width: 56px;
+  height: 56px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.drawer__cover span {
+  font-size: 1.2rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.drawer.is-unfolded .drawer__cover {
+  transform: rotateY(-180deg);
+  opacity: 0;
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+
+.drawer__head h2 {
+  font-size: 1.3rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.drawer__close {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.drawer__close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--gold-light);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- Expandable sections: pamphlet folds ----------
+   Each section is a toggle button plus a content region made of 3 ".fold"
+   panels. settings.js adds .is-unfolded to the section; every fold then swings
+   down from its top hinge (rotateX) one after another, like a leaflet opening.
+   Removing the class plays the same thing backwards (last fold shuts first).
+   --i (fold number) and --n (fold count) are set by settings.js. */
+.set-section {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+}
+
+.set-section.is-open { border-color: var(--gold); }
+
+.set-section__toggle {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 40px 14px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.set-section__toggle:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+/* Chevron that turns when the section opens */
+.set-section__toggle::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--gold-light);
+  border-bottom: 2px solid var(--gold-light);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.25s ease;
+}
+
+.set-section.is-open .set-section__toggle::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+.set-section__title {
+  font-size: 1rem;
+  color: var(--gold-light);
+}
+
+.set-section__hint {
+  font-size: 0.75rem;
+  color: rgba(233, 225, 199, 0.7);
+}
+
+/* The region grows/shrinks in height while the folds turn (height set by JS). */
+.set-section__content {
+  overflow: hidden;
+  perspective: 900px;
+  color: #e9e1c7;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  transition: height var(--fold-total, 800ms) ease; /* set by settings.js */
+}
+
+.set-section__content p + p { margin-top: 10px; }
+
+/* One fold of the pamphlet */
+.fold {
+  position: relative;
+  padding: 10px 14px;
+  transform-origin: top center;
+  transform: rotateX(-92deg);
+  opacity: 0.2;
+  backface-visibility: hidden;
+  /* Closing: last fold first */
+  transition:
+    transform 500ms cubic-bezier(.4, .1, .3, 1),   /* = FOLD_MS in settings.js */
+    opacity 500ms ease;
+  transition-delay: calc((var(--n, 3) - 1 - var(--i, 0)) * 150ms); /* = FOLD_STEP */
+}
+
+.fold:last-child { padding-bottom: 16px; }
+
+/* Gold stitch along each crease */
+.fold + .fold { border-top: 1px dashed var(--stitch); }
+
+/* Shadow inside the crease, strongest while folded, gone when flat */
+.fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.15) 40%, transparent 75%);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+  transition-delay: inherit;
+}
+
+/* Opening: first fold first */
+.set-section.is-unfolded .fold {
+  transform: rotateX(0deg);
+  opacity: 1;
+  transition-delay: calc(var(--i, 0) * 150ms); /* = FOLD_STEP */
+}
+
+.set-section.is-unfolded .fold::after { opacity: 0; }
+
+/* ---------- Form bits ---------- */
+.set-field { margin-bottom: 12px; }
+
+.set-field label,
+.set-group legend {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.set-field input,
+.set-select {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #f4efdc;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.set-field input:focus,
+.set-select:focus {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.set-field input[aria-invalid="true"] { border-color: #e8a0a0; }
+
+.set-error {
+  min-height: 1.1em;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: #f3c1c1;
+}
+
+.set-saved {
+  min-height: 1.1em;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--gold-light);
+}
+
+/* Small gold pill button used inside the drawer */
+.set-btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-deep));
+  color: var(--navy-dark);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.set-btn--danger {
+  background: #8b2e2e;
+  border-color: #c25a5a;
+  color: #fbeaea;
+}
+
+.set-btn--ghost {
+  background: transparent;
+  color: var(--gold-light);
+}
+
+.set-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.set-note,
+.set-version {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: rgba(233, 225, 199, 0.7);
+}
+
+.set-disclaimer {
+  font-style: italic;
+  color: rgba(233, 225, 199, 0.85);
+}
+
+/* ---------- Customization choices ---------- */
+.set-group {
+  border: 0;
+  margin-bottom: 14px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* Hide the real radio but keep it focusable for keyboards and screen readers */
+.swatch input,
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.swatch__dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dot);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.swatch:has(input:checked) {
+  border-color: var(--gold-light);
+  background: rgba(var(--accent-rgb), 0.18);
+}
+
+.swatch:has(input:focus-visible),
+.segmented label:has(input:focus-visible) {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.segmented label { cursor: pointer; }
+
+.segmented span {
+  display: block;
+  padding: 7px 16px;
+  font-size: 0.82rem;
+}
+
+.segmented label:has(input:checked) span {
+  background: var(--gold);
+  color: var(--navy-dark);
+  font-weight: bold;
+}
+
+/* ---------- App settings rows ---------- */
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.15);
+}
+
+.set-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.set-row__label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+  color: #f4efdc;
+}
+
+.soon {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.set-row.is-disabled .set-row__label { opacity: 0.65; }
+
+/* On/off switch built from a checkbox */
+.switch {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e9e1c7;
+  transition: transform 0.2s ease;
+}
+
+.switch:checked { background: var(--gold); }
+.switch:checked::before { transform: translateX(20px); background: var(--navy-dark); }
+.switch:disabled { cursor: not-allowed; opacity: 0.45; }
+
+.switch:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+/* Clear-data area */
+.danger { margin-top: 16px; }
+
+.danger__confirm {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(139, 46, 46, 0.25);
+  border: 1px solid rgba(194, 90, 90, 0.6);
+  font-size: 0.82rem;
+}
+
+.danger__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Stop the page behind the drawer from scrolling */
+body.drawer-open { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__cover { display: none; }
+  .fold,
+  .fold::after {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+  .fold::after { opacity: 0; }
+  .set-section__content { transition: none; }
+  .drawer__backdrop,
+  .drawer__panel,
+  .set-section__toggle::after,
+  .switch,
+  .switch::before {
+    transition: none;
+  }
+}
+
+/* Status line under the Device unlock switch */
+.set-help {
+  margin: -4px 0 10px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #d3ccb6;
+}
+
+#lockNowBtn { margin-bottom: 10px; }
+.set-row__desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #d3ccb6;
+}
