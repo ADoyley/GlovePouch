@@ -24,7 +24,7 @@
     '<circle cx="12" cy="15.5" r="1.4"/></svg>';
 
   function hasDocs() {
-    return ["fitness", "registration"].some(function (slot) {
+    return ((window.DGB_DOCS && window.DGB_DOCS.REAL) || ["registration", "fitness"]).some(function (slot) {
       try {
         var flag = JSON.parse(localStorage.getItem("dgb_" + slot) || "null");
         return !!(flag && flag.added);
@@ -33,6 +33,11 @@
       }
     });
   }
+
+  // Back at the start: nothing to "return" from any more (see lock-guard.js).
+  sessionStorage.removeItem("dgb_left");
+  // A new visit starts here: the dashboard's status banner may show again.
+  sessionStorage.removeItem("dgb_statusSeen");
 
   var params = new URLSearchParams(window.location.search);
   var lockOn = window.DGBLock && window.DGBLock.isEnabled();
@@ -50,7 +55,9 @@
     btn.setAttribute("href", DASHBOARD);
     btn.classList.add("start-btn--unlock");
     resetLink.hidden = false;
-    if (params.get("locked") === "timeout") {
+    if (params.get("locked") === "left") {
+      msg.textContent = "Locked because you left the app. Unlock to continue.";
+    } else if (params.get("locked") === "timeout") {
       msg.textContent = "Locked after 5 minutes away. Unlock to continue.";
     } else if (params.get("locked")) {
       msg.textContent = "Locked. Use your face, fingerprint or phone PIN to open.";

@@ -32,9 +32,10 @@
 
   /* ================= Timings (ms) =================
      Keep these in step with settings.css. */
-  var SLIDE_MS = 280;      // drawer slides in/out (overlaps the cover swing)
+  var SLIDE_IN_MS = 540;   // drawer slides in (= --slide-in-ms in base.css)
+  var SLIDE_OUT_MS = 340;  // drawer slides away, a bit quicker (= --slide-out-ms)
   var COVER_MS = 800;      // front cover swings open/shut
-  var COVER_DELAY = 120;   // cover starts swinging while the slide finishes
+  var COVER_DELAY = 300;   // cover starts swinging as the slide settles
   var FOLD_MS = 500;       // one section fold turning
   var FOLD_STEP = 150;     // gap between one fold and the next
   // A 3-fold section takes FOLD_MS + 2 * FOLD_STEP = 800ms in total.
@@ -92,8 +93,8 @@
       $drawer.removeClass("is-open");
       window.setTimeout(function () {
         $drawer.attr("hidden", true);
-      }, SLIDE_MS);
-    }, COVER_MS - SLIDE_MS);   // start sliding away as the cover finishes shutting
+      }, SLIDE_OUT_MS);
+    }, COVER_MS - SLIDE_OUT_MS);   // start sliding away as the cover finishes shutting
   }
 
   function drawerIsOpen() {
@@ -256,6 +257,7 @@
     $("input[name='navSide'][value='" + (dgbGet("navSide") === "left" ? "left" : "right") + "']").prop("checked", true);
 
     $("#setReminders").prop("checked", dgbGet("reminders") === "on");
+    $("#setReturnToStart").prop("checked", dgbGet("returnToStart") !== "off"); // on by default
     $("#setShareDuration").val(dgbGet("shareDuration") || "24h");
   }
 
@@ -340,6 +342,10 @@
     if (window.dgbApplyNavSide) {
       window.dgbApplyNavSide(side);
     }
+    // Sideways: let the rail glide in on its new side (navbar.js).
+    if (window.dgbNavEnter && document.documentElement.getAttribute("data-layout") === "landscape") {
+      window.dgbNavEnter();
+    }
   });
 
   /* ================= App settings ================= */
@@ -347,6 +353,11 @@
   // Stored only; real notifications and quick share come later.
   $("#setReminders").on("change", function () {
     dgbSet("reminders", this.checked ? "on" : "off");
+  });
+
+  // Read by lock-guard.js each time you leave the app.
+  $("#setReturnToStart").on("change", function () {
+    dgbSet("returnToStart", this.checked ? "on" : "off");
   });
 
   $("#setShareDuration").on("change", function () {
@@ -370,7 +381,7 @@
   var unlockAvailable = false;
 
   function hasSavedDocs() {
-    return ["fitness", "registration"].some(function (slot) {
+    return ((window.DGB_DOCS && window.DGB_DOCS.REAL) || ["registration", "fitness"]).some(function (slot) {
       var flag = window.DGBStore ? window.DGBStore.getFlag(slot) : null;
       return !!(flag && flag.added);
     });

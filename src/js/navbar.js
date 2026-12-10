@@ -58,7 +58,7 @@ $(function () {
     if (tab.id === current) {
       $tab.attr("aria-current", "page"); // highlights the tab for this page
     }
-    $("<li class='tabbar__item'></li>").append($tab).appendTo($list);
+    $("<li class='tabbar__item'></li>").css("--i", $list.children().length).append($tab).appendTo($list);
   });
 
   // App name + Glove Box pouch emblem (same as the app icon): only shown in the desktop top bar (see navbar.css).
@@ -69,6 +69,29 @@ $(function () {
 
   var $nav = $('<nav class="tabbar" aria-label="Main"></nav>').append($brand, $list);
   $body.addClass("has-tabbar").append($nav);
+
+  // ---- Entrance: slide the menu in (see "MENU ENTRANCE" in navbar.css) ----
+  // Played the first time the menu appears in this visit, when the phone
+  // turns (portrait <-> sideways), and when the rail moves to the other side.
+  // Not on every page change, so moving between tabs stays calm.
+  var enterTimer = null;
+  function navEnter() {
+    $nav.removeClass("tabbar--enter");
+    void $nav[0].offsetWidth;            // restart the animation
+    $nav.addClass("tabbar--enter");
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(function () { $nav.removeClass("tabbar--enter"); }, 1200);
+  }
+  window.dgbNavEnter = navEnter;
+  try {
+    if (!sessionStorage.getItem("dgb_navShown")) {
+      sessionStorage.setItem("dgb_navShown", "1");
+      navEnter();
+    }
+  } catch (e) { /* storage blocked: skip the entrance */ }
+  document.addEventListener("dgb:layoutchange", function (event) {
+    if (event.detail && event.detail.layout !== "desktop") { navEnter(); }
+  });
 
   // ---- Settings tab (dashboard only) ----
   // settings.js listens for clicks on this tab and opens the drawer. These

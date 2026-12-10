@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f1f3d">
   <!-- Applies saved colours/text size before the page draws (no flash). -->
   <script src="../js/theme.js"></script>
+  <!-- Document order (registration, fitness, insurance, licence), shared by every page -->
+  <script src="../js/doc-order.js"></script>
   <!-- Sends a locked visitor to the lock screen before anything is drawn -->
   <script src="../js/lock-guard.js"></script>
   <title>My Glove Box | Digital Glove Box</title>
@@ -54,10 +56,15 @@
       <header class="dash__header">
         <h1>Hello, <span id="dashName">Driver</span></h1>
         <p class="dash__lead">Your vehicle documents</p>
+        <!-- Small status chip: only for a serious problem (don't match, couldn't
+             unlock, expired) after the banner below has tucked itself away.
+             Tapping it brings the banner back. -->
+        <button type="button" class="status-chip" id="statusChip" aria-controls="vehicleCheck" hidden></button>
       </header>
 
-      <!-- Vehicle check: do the fitness and registration match one vehicle?
-           Filled in by dashboard.js from the encrypted vault. -->
+      <!-- Vehicle check banner: do the registration and fitness match one
+           vehicle? Filled in by dashboard.js from the encrypted vault. Shows
+           for up to 30 seconds, then slides away (see "Status banner"). -->
       <section id="vehicleCheck" class="vehicle-check" aria-live="polite" hidden></section>
 
       <!-- Desktop only: more at a glance (filled by dashboard.js from data
@@ -70,33 +77,31 @@
 
       <div class="dash-main">
 
-      <!-- Open wallet: clear plastic sleeves, insurance tall on the left,
-           fitness and registration stacked on the right. -->
-      <div class="sleeves">
-        <article class="sleeve sleeve--insurance">
-          <button type="button" class="doc-card" id="card-insurance" data-card="insurance" aria-label="Open sample insurance card"></button>
-        </article>
-        <article class="sleeve sleeve--fitness">
-          <button type="button" class="doc-card" id="card-fitness" data-card="fitness" aria-label="Open sample certificate of fitness"></button>
-        </article>
-        <article class="sleeve sleeve--registration">
+      <!-- The documents, one per row, in priority order (doc-order.js):
+           registration, fitness, insurance, licence. Each slip sits in a clear
+           plastic sleeve; they slide in one after another. -->
+      <div class="card-stack">
+        <article class="sleeve sleeve--registration" style="--i:0">
           <button type="button" class="doc-card" id="card-registration" data-card="registration" aria-label="Open sample certificate of registration"></button>
         </article>
-      </div>
-
-      <!-- Bottom pocket: driver's ID peeks out, with a SECURED stamp -->
-      <div class="pocket">
-        <article class="sleeve sleeve--licence">
+        <article class="sleeve sleeve--fitness" style="--i:1">
+          <button type="button" class="doc-card" id="card-fitness" data-card="fitness" aria-label="Open sample certificate of fitness"></button>
+        </article>
+        <article class="sleeve sleeve--insurance" style="--i:2">
+          <button type="button" class="doc-card" id="card-insurance" data-card="insurance" aria-label="Open sample insurance card"></button>
+        </article>
+        <article class="sleeve sleeve--licence" style="--i:3">
           <button type="button" class="doc-card" id="card-licence" data-card="licence" aria-label="Open sample driver's licence"></button>
         </article>
-        <div class="secured" aria-label="Secured">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          <span>Secured</span>
-        </div>
-        <div class="pocket__lip" aria-hidden="true"></div>
       </div>
 
-      <p class="dash__note">The cards in this wallet are sample placeholders, not real documents.</p>
+      <!-- Gold "Secured" stamp under the cards -->
+      <div class="secured" aria-label="Secured">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Secured</span>
+      </div>
+
+      <p class="dash__note">The cards here are sample placeholders, not real documents.</p>
       </div>
 
       <aside class="dash-extra" aria-label="Your glove box at a glance">
@@ -265,6 +270,16 @@
 
             </div>
             <div class="fold">
+            <!-- Return to start: leaving the app hides everything and comes back
+                 to the start screen (lock-guard.js). On unless turned off. -->
+            <div class="set-row">
+              <label class="set-row__label" for="setReturnToStart">
+                Return to start when I leave the app
+                <span class="set-row__desc">Covers your documents and goes back to the start screen when you switch apps, take a call or lock the screen</span>
+              </label>
+              <input type="checkbox" class="switch" id="setReturnToStart" role="switch">
+            </div>
+
             <!-- Device unlock: Face ID / fingerprint / phone PIN (device-lock.js) -->
             <div class="set-row">
               <label class="set-row__label" for="setDeviceUnlock">

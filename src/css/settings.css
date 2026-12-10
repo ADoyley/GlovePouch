@@ -22,7 +22,7 @@
   inset: 0;
   background: rgba(5, 9, 18, 0.7);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--slide-out-ms, 340ms) var(--ease-out-exit, cubic-bezier(.4, 0, .7, .2));
 }
 
 .drawer__panel {
@@ -39,12 +39,20 @@
   border-left: 2px dashed var(--stitch);
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
   transform: translateX(100%);
-  transition: transform 0.28s ease;
+  /* Closing (leaving): a bit quicker than opening, speeding up as it goes. */
+  transition: transform var(--slide-out-ms, 340ms) var(--ease-out-exit, cubic-bezier(.4, 0, .7, .2));
 }
 
-/* settings.js adds .is-open one frame after un-hiding, so the slide animates */
-.drawer.is-open .drawer__backdrop { opacity: 1; }
-.drawer.is-open .drawer__panel { transform: translateX(0); }
+/* settings.js adds .is-open one frame after un-hiding, so the slide animates.
+   Opening (arriving): slower, gliding to a soft stop. */
+.drawer.is-open .drawer__backdrop {
+  opacity: 1;
+  transition: opacity var(--slide-in-ms, 540ms) var(--ease-in-glide, cubic-bezier(.22, 1, .36, 1));
+}
+.drawer.is-open .drawer__panel {
+  transform: translateX(0);
+  transition: transform var(--slide-in-ms, 540ms) var(--ease-in-glide, cubic-bezier(.22, 1, .36, 1));
+}
 
 /* Front cover of the drawer. It starts closed over the sections, then swings
    open on its left hinge (rotateY) once the drawer has slid in, like the intro

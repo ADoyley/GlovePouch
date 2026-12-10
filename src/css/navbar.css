@@ -278,3 +278,33 @@ body.has-tabbar > main {
   }
 }
 
+
+/* =====================================================================
+   MENU ENTRANCE: the bar (or side rail) slides in from its edge and the
+   tabs follow one after another. navbar.js adds .tabbar--enter the first
+   time the menu appears in a visit, when the phone turns, and when the rail
+   changes side. Not used for the desktop top bar.
+   ===================================================================== */
+@keyframes tabbar-in-up    { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes tabbar-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes tabbar-in-left  { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes tabbar-item-in  { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+.tabbar--enter {
+  animation: tabbar-in-up var(--slide-in-ms, 540ms) var(--ease-in-glide, cubic-bezier(.22, 1, .36, 1)) both;
+}
+.tabbar--enter .tabbar__item {
+  animation: tabbar-item-in 420ms var(--ease-in-glide, cubic-bezier(.22, 1, .36, 1)) both;
+  animation-delay: calc(160ms + var(--i, 0) * 60ms);   /* a gentle stagger */
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabbar--enter { animation-name: tabbar-in-right; }
+  html[data-nav-side="left"] .tabbar--enter { animation-name: tabbar-in-left; }
+}
+html[data-layout="desktop"] .tabbar--enter,
+html[data-layout="desktop"] .tabbar--enter .tabbar__item { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar--enter,
+  .tabbar--enter .tabbar__item { animation: none; }
+}

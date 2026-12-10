@@ -4,7 +4,9 @@
  * One tap on a dashboard card opens the ACTUAL saved document full screen:
  *  - white background, all PDF pages drawn with pdf.js (scroll between them),
  *    pictures shown as they are; zoom with + / - or pinch;
- *  - the person's other documents are tabs in the same viewer (swipe sideways);
+ *  - the person's other documents are tabs in the same viewer (swipe sideways),
+ *    in the shared order (doc-order.js); the tab bar sits at the BOTTOM, in
+ *    thumb reach, while Close stays at the top (desktop: tabs at the top);
  *    insurance and licence are "coming soon" placeholders, never real;
  *  - a small "Unchanged since you added it" badge (the vault's fingerprint check);
  *  - extracted details only behind a small "Details" toggle;
@@ -70,13 +72,17 @@ window.DGBViewer = (function () {
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", "Your documents");
     el.innerHTML =
+      // Top: how to leave + the big Close (out of easy reach on purpose).
       '<header class="hv__bar">' +
-        '<div class="hv__tabs" role="tablist" aria-label="Your documents">' + tabsHtml + "</div>" +
+        '<p class="hv__exit" id="hvExitHint">' + esc(exitHint) + "</p>" +
         '<button type="button" class="hv__close" aria-describedby="hvExitHint">' +
           '<span class="hv__hold" aria-hidden="true"></span><span class="hv__close-text">Close</span></button>' +
       "</header>" +
-      '<p class="hv__exit" id="hvExitHint">' + esc(exitHint) + "</p>" +
       '<div class="hv__track">' + panelsHtml + "</div>" +
+      // Bottom, in thumb reach: switch between documents, then zoom / Details.
+      '<nav class="hv__switch" aria-label="Choose a document">' +
+        '<div class="hv__tabs" role="tablist" aria-label="Your documents">' + tabsHtml + "</div>" +
+      "</nav>" +
       '<footer class="hv__tools">' +
         '<button type="button" class="hv__tool" data-zoom="out" aria-label="Zoom out">\u2212</button>' +
         '<span class="hv__zoom" aria-live="polite">100%</span>' +

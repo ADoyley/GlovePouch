@@ -16,20 +16,21 @@ $(function () {
   var PREFIX = "dgb_";
   var officialUrl = "https://www.cgds.gov.jm/home";
 
+  // Registration first, then fitness (DGB_DOCS.ORDER in doc-order.js).
   var docs = {
-    fitness: {
-      key: PREFIX + "fitness",
-      title: "Certificate of Fitness",
-      prompt: "Do you have your Certificate of Fitness?"
-    },
     registration: {
       key: PREFIX + "registration",
       title: "Certificate of Registration",
       prompt: "Do you have your Certificate of Registration?"
+    },
+    fitness: {
+      key: PREFIX + "fitness",
+      title: "Certificate of Fitness",
+      prompt: "Do you have your Certificate of Fitness?"
     }
   };
 
-  var currentKey = null;   // "fitness" or "registration"
+  var currentKey = null;   // "registration" or "fitness"
   var selectedFile = null; // the File object the user just picked
   var previewUrl = null;   // object URL for an image thumbnail
   var lastReport = null;   // results of the checks on selectedFile
@@ -250,12 +251,13 @@ $(function () {
     // Linked vehicle check, side by side (sensitive values show the last 4 only).
     if (report.vehicle && report.vehicle.compared.length) {
       html += '<h3 class="check-card__sub">Same vehicle?</h3>';
-      html += '<table class="compare"><thead><tr><th scope="col"></th><th scope="col">Fitness</th><th scope="col">Registration</th></tr></thead><tbody>';
+      // Registration column first ("b" in DGBVehicle.compare(fitness, registration)).
+      html += '<table class="compare"><thead><tr><th scope="col"></th><th scope="col">Registration</th><th scope="col">Fitness</th></tr></thead><tbody>';
       report.vehicle.compared.forEach(function (row) {
         var bad = report.vehicle.mismatches.indexOf(row) !== -1;
         html += '<tr class="' + (bad ? "is-bad" : "is-ok") + '"><th scope="row">' +
           '<span class="visually-hidden">' + (bad ? "Different: " : "Same: ") + "</span>" + escapeHtml(row.label) + "</th>" +
-          "<td>" + escapeHtml(window.DGBVehicle.show(row, "a")) + "</td><td>" + escapeHtml(window.DGBVehicle.show(row, "b")) + "</td></tr>";
+          "<td>" + escapeHtml(window.DGBVehicle.show(row, "b")) + "</td><td>" + escapeHtml(window.DGBVehicle.show(row, "a")) + "</td></tr>";
       });
       html += "</tbody></table>";
     }
@@ -423,7 +425,7 @@ $(function () {
     });
   });
 
-  // Deep link from the dashboard: documents.html?add=fitness or ?add=registration
+  // Deep link from the dashboard: documents.html?add=registration or ?add=fitness
   var wanted = new URLSearchParams(window.location.search).get("add");
   if (docs[wanted]) {
     openAddView(wanted);

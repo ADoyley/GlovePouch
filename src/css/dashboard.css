@@ -59,12 +59,14 @@
   color: rgba(233, 225, 199, 0.7);
 }
 
-/* ---------- Clear plastic sleeves ---------- */
-.sleeves {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto;
-  gap: 8px;
+/* ---------- The documents: one card per row, in priority order ----------
+   Order (doc-order.js): registration, fitness, insurance, licence. Each cream
+   slip sits in a clear plastic sleeve on the navy leather. They slide in one
+   after another: --i (0, 1, 2, 3) is set on each sleeve in dashboard.html. */
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .sleeve {
@@ -77,19 +79,10 @@
   border: 1px solid rgba(255,255,255,0.28);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(10px);
   animation: sleeveIn 0.5s ease forwards;
+  animation-delay: calc(0.15s + var(--i, 0) * 0.12s);
 }
-
-.sleeve--insurance {
-  grid-column: 1;
-  grid-row: 1 / 3;
-  animation-delay: 0.15s;
-}
-
-.sleeve--fitness { animation-delay: 0.3s; }
-.sleeve--registration { animation-delay: 0.45s; }
-.sleeve--licence { animation-delay: 0.6s; }
 
 @keyframes sleeveIn {
   to { opacity: 1; transform: translateY(0); }
@@ -120,14 +113,35 @@
   outline-offset: 2px;
 }
 
-.sleeve--insurance .doc-card {
-  min-height: 340px;
+/* Full-width slips: a little roomier, details two (or more) across */
+.card-stack .doc-card {
+  padding: 12px 12px 10px;
 }
 
-.sleeve--fitness .doc-card,
-.sleeve--registration .doc-card {
-  min-height: 162px;
+.card-stack .card__title { font-size: 0.78rem; }
+.card-stack .badge { font-size: 0.6rem; }
+
+.card-stack .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px 14px;
+  flex: none;
 }
+
+.card-stack .field__label { font-size: 0.58rem; }
+.card-stack .field__value { font-size: 0.82rem; }
+.card-stack .uploaded { font-size: 0.62rem; }
+
+/* Checks note and "Tap to show document" side by side at the bottom */
+.card-stack .card__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-stack .licence__top .fields { margin-top: 2px; }
 
 /* Small "Sample" ribbon in the corner of every card */
 .ribbon {
@@ -275,36 +289,6 @@
   color: #5c4f2e;
 }
 
-/* ---------- Bottom pocket + peeking licence ---------- */
-.pocket {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 10px 8px 0;
-  min-height: 108px;
-  border-radius: 14px 14px 12px 12px;
-  background:
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 4px),
-    linear-gradient(180deg, var(--navy), var(--navy-dark));
-  border: 1px dashed var(--stitch);
-  overflow: hidden;
-}
-
-.sleeve--licence {
-  width: 66%;
-  height: 90px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.sleeve--licence .doc-card {
-  min-height: 150px;
-  height: 150px;
-}
-
 .licence__top {
   display: flex;
   gap: 8px;
@@ -331,20 +315,19 @@
   stroke-linejoin: round;
 }
 
+/* Gold "Secured" stamp under the cards */
 .secured {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  margin: 0 8px 22px 0;
+  gap: 6px;
+  margin: 14px 0 0;
   color: var(--gold);
-  z-index: 1;
 }
 
 .secured svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: var(--gold);
   stroke-width: 1.8;
@@ -356,19 +339,6 @@
   font-size: 0.62rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-}
-
-/* Leather lip that slightly covers the bottom of the peeking card */
-.pocket__lip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 14px;
-  background: linear-gradient(180deg, var(--navy-light), var(--navy-dark));
-  border-top: 1px solid rgba(var(--accent-rgb), 0.25);
-  pointer-events: none;
-  z-index: 1;
 }
 
 /* ---------- Overlay (larger card view) ---------- */
@@ -452,6 +422,8 @@
     transform: none;
   }
   .start-btn { animation: none; }
+  .vehicle-check.is-leaving,
+  .status-chip { transition: none; animation: none; }
 }
 
 /* ---------- Real (checked) cards: check result instead of the sample QR ---------- */
@@ -606,3 +578,97 @@
 .hv-fields dt { font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase; color: #6b5b1f; }
 .hv-fields dd { margin: 0; font-size: 0.95rem; color: #14213d; overflow-wrap: anywhere; }
 .hv-note { margin-top: 10px; font-size: 0.75rem; color: #4b5563; line-height: 1.4; }
+
+/* ---------- Status banner: shows for up to 30 s, then tucks away ----------
+   dashboard.js sets the banner's height in px, then adds .is-leaving so the
+   height, spacing and opacity glide to 0 and the cards slide up gently.
+   Reduce motion: it simply disappears. */
+.vehicle-check.is-leaving {
+  overflow: hidden;
+  opacity: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-width: 0;
+  border-bottom-width: 0;
+  transition:
+    height 700ms var(--ease-in-glide, ease),
+    margin 700ms var(--ease-in-glide, ease),
+    padding 700ms var(--ease-in-glide, ease),
+    border-width 700ms var(--ease-in-glide, ease),
+    opacity 400ms ease;
+}
+
+/* Small "Hide" link inside the banner */
+.vc-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(233, 226, 204, 0.75);
+  font-family: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.vc-dismiss:hover { color: var(--gold-light); }
+.vc-dismiss:focus-visible { outline: 3px solid var(--gold-light); outline-offset: -3px; }
+.vehicle-check .vc-head { padding-right: 52px; }
+
+/* Serious problem chip under the greeting (after the banner has gone) */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -4px auto 14px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid rgba(255, 179, 171, 0.55);
+  border-radius: 999px;
+  background: rgba(179, 56, 47, 0.22);
+  color: #ffd9d4;
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  animation: chipIn 400ms ease both;
+}
+.status-chip[hidden] { display: none; }
+.status-chip:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+.status-chip__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #b3382f;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: bold;
+}
+.status-chip__more { color: var(--gold-light); }
+
+@keyframes chipIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A problem that belongs to one card stays on that card (e.g. "doesn't match") */
+.card-flag {
+  display: block;
+  margin: -2px 0 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border-left: 4px solid #b3382f;
+  background: rgba(179, 56, 47, 0.1);
+  color: #7a1f18;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}

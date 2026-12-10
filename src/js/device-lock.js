@@ -77,14 +77,23 @@ window.DGBLock = (function () {
   }
   function preload() { window.DGBLoad.preload("lockCore"); }
 
+  // The face/fingerprint/PIN prompt can briefly hide or unfocus the page.
+  // Tell lock-guard.js it's expected, so it doesn't count as leaving the app.
+  function prompt(name) {
+    if (window.DGBAway) { window.DGBAway.expect("passkey", 120000); }
+    return core().then(function (c) { return c[name](); }).finally(function () {
+      if (window.DGBAway) { window.DGBAway.done(); }
+    });
+  }
+
   // Creates the passkey; returns the saved config { mode: "prf" | "gate", ... }.
-  function setup() { return core().then(function (c) { return c.setup(); }); }
+  function setup() { return prompt("setup"); }
   // Asks the phone's lock, then opens the glove box for this visit.
-  function unlock() { return core().then(function (c) { return c.unlock(); }); }
+  function unlock() { return prompt("unlock"); }
   // Just "is the owner here?" (e.g. to leave the hand-over viewer).
-  function verify() { return core().then(function (c) { return c.verify(); }); }
+  function verify() { return prompt("verify"); }
   // Turns Device unlock off (the owner confirms first).
-  function disable() { return core().then(function (c) { return c.disable(); }); }
+  function disable() { return prompt("disable"); }
 
   // ---------- lock now (see lock-guard.js) ----------
   async function lockNow() {
