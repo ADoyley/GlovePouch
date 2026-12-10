@@ -39,7 +39,7 @@ window.DGBStore = (function () {
   var DB_VERSION = 1;
   var KEY_ID = "main";
   var FLAG_PREFIX = "dgb_";   // dgb_fitness / dgb_registration hold flags only
-  var SLOTS = ["fitness", "registration"];
+  var SLOTS = (window.DGB_DOCS && window.DGB_DOCS.REAL) || ["registration", "fitness"];
 
   // ---------- IndexedDB basics ----------
   var dbPromise = null;

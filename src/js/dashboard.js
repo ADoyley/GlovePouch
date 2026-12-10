@@ -8,13 +8,19 @@
  * vault (secure-store.js) and replace the sample values on that card. Opening the
  * card unlocks the saved file, checks its fingerprint and shows it.
  * The "Vehicle check" card compares the two certificates (vehicle-check.js).
+ * It is a status banner: it shows for up to 30 seconds, then slides away so
+ * only the greeting stays at the top. A serious problem (don't match, couldn't
+ * unlock, expired) stays visible on the card itself and as a small chip.
  */
 $(function () {
   var PREFIX = "dgb_";
+  // Shared document order: registration, fitness, insurance, licence (doc-order.js).
+  var D = window.DGB_DOCS;
 
   // ----- PLACEHOLDER / SAMPLE data only -----
   // Dates are set relative to today so the demo badges stay meaningful:
   // insurance is Valid, fitness is Expiring soon, registration is Expired.
+  // (Key order here doesn't matter: cards are drawn in DGB_DOCS.ORDER.)
   var SAMPLE_DATA = {
     insurance: {
       id: "insurance",
@@ -277,10 +283,24 @@ $(function () {
   // The cards to draw. Samples first; real details replace them once the
   // encrypted vault has been read (see loadVault below).
   var DOCS = {};
-  var RECORDS = { fitness: null, registration: null };
-  $.each(SAMPLE_DATA, function (key) {
-    DOCS[key] = docFor(key, null);
+  var RECORDS = { registration: null, fitness: null };
+  D.ORDER.forEach(function (key) {
+    if (SAMPLE_DATA[key]) { DOCS[key] = docFor(key, null); }
   });
+
+  // Problems that belong to one card (set by the vehicle check), e.g.
+  // { registration: "Doesn't match your Certificate of Fitness" }.
+  var CARD_FLAGS = {};
+
+  function applyCardFlags() {
+    $(".doc-card .card-flag").remove();
+    $.each(CARD_FLAGS, function (key, text) {
+      var $card = $("#card-" + key);
+      var $after = $card.find(".badge").first();
+      var flag = '<span class="card-flag">' + escapeHtml(text) + "</span>";
+      if ($after.length) { $after.after(flag); } else { $card.find(".card__title").first().after(flag); }
+    });
+  }
 
   function drawCards() {
     $.each(DOCS, function (key, doc) {
@@ -289,6 +309,7 @@ $(function () {
         $card.attr("aria-label", "Show your " + doc.title.toLowerCase() + " full screen");
       }
     });
+    applyCardFlags();
     // Keep the note under the wallet honest about which cards are samples.
     var realCount = $.grep(Object.keys(DOCS), function (key) { return DOCS[key].isReal; }).length;
     if (realCount) {
@@ -321,19 +342,22 @@ $(function () {
     var title;
     var body = "";
     var actions = "";
+    var chip = "";        // short text for the status chip (serious problems only)
+    CARD_FLAGS = {};
 
     if (!fit && !reg) {
       level = "info";
       title = "Add your certificates";
-      body = "<p>Add your Certificate of Fitness and Registration to check they match your vehicle.</p>";
+      body = "<p>Add your Registration and Certificate of Fitness to check they match your vehicle.</p>";
       actions = '<a class="vc-btn" href="documents.html">Add documents</a>';
     } else if ((fit && fit.tampered) || (reg && reg.tampered)) {
       level = "fail";
       title = "A saved certificate couldn't be unlocked";
+      chip = (reg && reg.tampered ? "Registration" : "Fitness") + " couldn't be unlocked";
       body = "<p>It may have been changed. Add it again from the original file.</p>";
-      actions = '<a class="vc-btn" href="documents.html?add=' + (fit && fit.tampered ? "fitness" : "registration") + '">Add it again</a>';
+      actions = '<a class="vc-btn" href="documents.html?add=' + (reg && reg.tampered ? "registration" : "fitness") + '">Add it again</a>';
     } else if (!fit || !reg) {
-      var missing = !fit ? "fitness" : "registration";
+      var missing = !reg ? "registration" : "fitness";   // registration first
       level = "warn";
       title = "Your glove box isn't complete";
       body = "<p>Missing: " + (missing === "fitness" ? "Certificate of Fitness" : "Registration (MVRC)") + ".</p>";
@@ -352,15 +376,21 @@ $(function () {
       } else if (cmp.mismatches.length) {
         level = "fail";
         title = "Your certificates don't match";
+        chip = "Your certificates don't match";
+        CARD_FLAGS = {
+          registration: "Doesn't match your Certificate of Fitness",
+          fitness: "Doesn't match your Registration"
+        };
         body = "<p>They seem to be for different vehicles:</p>" +
-          '<table class="vc-table"><thead><tr><th scope="col"></th><th scope="col">Fitness</th><th scope="col">Registration</th></tr></thead><tbody>';
+          '<table class="vc-table"><thead><tr><th scope="col"></th><th scope="col">Registration</th><th scope="col">Fitness</th></tr></thead><tbody>';
+        // compare(fitness, registration): "b" is the registration column, shown first.
         cmp.mismatches.forEach(function (row) {
-          body += '<tr><th scope="row">' + escapeHtml(row.label) + "</th><td>" + escapeHtml(window.DGBVehicle.show(row, "a")) +
-            "</td><td>" + escapeHtml(window.DGBVehicle.show(row, "b")) + "</td></tr>";
+          body += '<tr><th scope="row">' + escapeHtml(row.label) + "</th><td>" + escapeHtml(window.DGBVehicle.show(row, "b")) +
+            "</td><td>" + escapeHtml(window.DGBVehicle.show(row, "a")) + "</td></tr>";
         });
         body += "</tbody></table>";
-        actions = '<a class="vc-btn" href="documents.html?add=fitness">Replace fitness</a>' +
-          '<a class="vc-btn" href="documents.html?add=registration">Replace registration</a>';
+        actions = '<a class="vc-btn" href="documents.html?add=registration">Replace registration</a>' +
+          '<a class="vc-btn" href="documents.html?add=fitness">Replace fitness</a>';
       } else {
         level = "pass";
         title = "Both documents match this vehicle";
@@ -369,16 +399,171 @@ $(function () {
       }
     }
 
-    var exp = expiryLine("Fitness", fit) + expiryLine("Registration", reg);
+    var exp = expiryLine("Registration", reg) + expiryLine("Fitness", fit);
+    // An expired certificate is serious too: keep it in the chip (the card
+    // itself already shows a red "Expired" badge).
+    var expired = [];
+    if (isExpired(reg)) { expired.push("Registration"); }
+    if (isExpired(fit)) { expired.push("Fitness"); }
+    if (!chip && expired.length) {
+      chip = expired.join(" and ") + (expired.length > 1 ? " have" : " has") + " expired";
+    }
     var icon = { pass: "\u2713", warn: "!", fail: "\u2715", info: "i" }[level];
-    $("#vehicleCheck")
-      .attr("class", "vehicle-check vehicle-check--" + level)
-      .html('<div class="vc-head"><span class="vc-icon" aria-hidden="true">' + icon + "</span>" +
+    var html = '<button type="button" class="vc-dismiss" aria-label="Hide this message">Hide</button>' +
+      '<div class="vc-head"><span class="vc-icon" aria-hidden="true">' + icon + "</span>" +
         '<h2 class="vc-title">' + escapeHtml(title) + "</h2></div>" +
         '<div class="vc-body">' + body + (exp ? '<ul class="vc-exps">' + exp + "</ul>" : "") + "</div>" +
-        (actions ? '<div class="vc-actions">' + actions + "</div>" : ""))
-      .removeAttr("hidden");
+        (actions ? '<div class="vc-actions">' + actions + "</div>" : "");
+    applyCardFlags();
+    // What the banner is about. Expiry status words only (not day counts),
+    // so the banner comes back when something changes, not every day.
+    var signature = [level, title, expiryState(reg), expiryState(fit)].join("|");
+    StatusBanner.update({ level: level, html: html, chip: chip, signature: signature });
   }
+
+  function expiryState(record) {
+    if (!record) { return "none"; }
+    if (record.tampered) { return "locked"; }
+    if (!record.fields || !record.fields.expiryDate) { return "nodate"; }
+    return statusFor(new Date(record.fields.expiryDate + "T00:00:00"));
+  }
+
+  function isExpired(record) {
+    return expiryState(record) === "expired";
+  }
+
+  // ---------- Status banner (the vehicle check above the cards) ----------
+  // Shows for up to 30 seconds, then glides away (height + fade) so the cards
+  // slide up and only "Hello, … / Your vehicle documents" stays at the top.
+  //  - Shown again on the next visit (opening the app from the start screen,
+  //    or a new tab) or when its status changes; drawing the same status
+  //    again (e.g. Home <-> Documents) doesn't bring it back.
+  //  - The timer pauses while a finger/mouse or keyboard focus is on it.
+  //  - Serious problems leave a small chip under the greeting; tapping it
+  //    brings the banner back. "Hide" closes it straight away.
+  //  - Reduce motion: no glide, it just goes.
+  var StatusBanner = (function () {
+    var SHOW_MS = window.DGB_STATUS_MS || 30000; // tests can shorten this
+    var SEEN_KEY = "dgb_statusSeen";            // sessionStorage; the start screen clears it
+    var $box = $("#vehicleCheck");
+    var $chip = $("#statusChip");
+    var current = null;   // what's being shown: { signature, chip, ... }
+    var isOpen = false;
+    var timer = null;
+    var endsAt = 0;
+    var left = SHOW_MS;
+    var paused = false;
+
+    function reducedMotion() {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function seen() {
+      try { return sessionStorage.getItem(SEEN_KEY); } catch (e) { return null; }
+    }
+    function markSeen(sig) {
+      try { sessionStorage.setItem(SEEN_KEY, sig); } catch (e) { /* private mode: fine */ }
+    }
+
+    function startTimer(ms) {
+      clearTimeout(timer);
+      left = ms;
+      endsAt = Date.now() + ms;
+      timer = setTimeout(function () { close(true); }, ms);
+    }
+
+    function showChip() {
+      if (current && current.chip && !isOpen) {
+        $chip.html('<span class="status-chip__icon" aria-hidden="true">!</span>' +
+          "<span>" + escapeHtml(current.chip) + '</span><span class="status-chip__more" aria-hidden="true">\u203a</span>')
+          .attr("aria-label", current.chip + ". Show details")
+          .attr("aria-expanded", "false")
+          .removeAttr("hidden");
+      } else {
+        $chip.attr("hidden", "hidden");
+      }
+    }
+
+    function open() {
+      var el = $box[0];
+      el.classList.remove("is-leaving");
+      el.style.height = "";
+      $box.removeAttr("hidden");
+      isOpen = true;
+      $chip.attr("hidden", "hidden");
+      startTimer(SHOW_MS);
+    }
+
+    // animate: glide away (true) or go at once (false, or Reduce motion)
+    function close(animate) {
+      clearTimeout(timer);
+      if (!isOpen) { return; }
+      isOpen = false;
+      var el = $box[0];
+      var hadFocus = el.contains(document.activeElement);
+      function done() {
+        el.removeEventListener("transitionend", onEnd);
+        el.classList.remove("is-leaving");
+        el.style.height = "";
+        if (!isOpen) { $box.attr("hidden", "hidden"); }
+        showChip();
+        // Don't strand keyboard focus on something that has gone
+        if (hadFocus) { ($chip.is("[hidden]") ? $("#card-registration") : $chip).trigger("focus"); }
+      }
+      function onEnd(e) { if (e.target === el && e.propertyName === "height") { done(); } }
+      if (!animate || reducedMotion()) { done(); return; }
+      el.style.height = el.offsetHeight + "px";
+      void el.offsetHeight;                    // let the browser take note of the start height
+      el.addEventListener("transitionend", onEnd);
+      el.classList.add("is-leaving");
+      el.style.height = "0px";
+      setTimeout(function () { if (!isOpen && el.classList.contains("is-leaving")) { done(); } }, 900); // safety net
+    }
+
+    function update(next) {
+      $box.attr("class", "vehicle-check vehicle-check--" + next.level + ($box.hasClass("is-leaving") ? " is-leaving" : "")).html(next.html);
+      var changed = !current || current.signature !== next.signature;
+      current = next;
+      if (!changed) {
+        // Same status drawn again: keep whatever is showing (and its timer).
+        if (!isOpen) { showChip(); }
+        return;
+      }
+      if (seen() === next.signature) {
+        // Already shown during this visit: stay tucked away.
+        isOpen = true;
+        close(false);
+        return;
+      }
+      markSeen(next.signature);
+      open();
+    }
+
+    // Pause while someone is reading or using it; carry on afterwards.
+    function pause() {
+      if (!isOpen || paused) { return; }
+      paused = true;
+      clearTimeout(timer);
+      left = Math.max(endsAt - Date.now(), 0);
+    }
+    function resume() {
+      if (!isOpen || !paused) { return; }
+      paused = false;
+      startTimer(Math.max(left, 5000));   // at least 5 s to finish reading
+    }
+    $box.on("pointerenter focusin", pause);
+    $box.on("pointerleave", resume);
+    $box.on("focusout", function () {
+      setTimeout(function () { if (!$box[0].contains(document.activeElement)) { resume(); } }, 0);
+    });
+    $box.on("click", ".vc-dismiss", function () { paused = false; close(true); });
+    $chip.on("click", function () {
+      open();
+      $box.find(".vc-dismiss").trigger("focus");
+    });
+
+    return { update: update, isOpen: function () { return isOpen; } };
+  })();
 
   // ---------- Desktop panels (hidden on phones by layout.css) ----------
   // Only data this device already has: saved certificates, their flags, the
@@ -390,17 +575,18 @@ $(function () {
   }
 
   function renderPanels() {
-    var names = { fitness: "Certificate of Fitness", registration: "Certificate of Registration" };
+    var names = D.TITLE;
 
     // Upcoming expiries
     var rows = [];
-    ["fitness", "registration"].forEach(function (key) {
+    D.REAL.forEach(function (key) {
       var rec = RECORDS[key];
       if (rec && !rec.tampered && rec.fields && rec.fields.expiryDate) {
         rows.push({ key: key, date: new Date(rec.fields.expiryDate + "T00:00:00") });
       }
     });
-    rows.sort(function (a, b) { return a.date - b.date; });
+    // Soonest first (that's what this list is for); same day: document order.
+    rows.sort(function (a, b) { return (a.date - b.date) || (D.ORDER.indexOf(a.key) - D.ORDER.indexOf(b.key)); });
     var today = new Date();
     today.setHours(0, 0, 0, 0);
     var html = "";
@@ -421,7 +607,7 @@ $(function () {
     $("#panelExpiryBody").html(html);
 
     // Your glove box
-    var added = ["fitness", "registration"].filter(function (k) { return RECORDS[k] && !RECORDS[k].tampered; }).length;
+    var added = D.REAL.filter(function (k) { return RECORDS[k] && !RECORDS[k].tampered; }).length;
     var lockCfg = window.DGBLock ? window.DGBLock.config() : null;
     var lockText = lockCfg && lockCfg.enabled
       ? (lockCfg.mode === "prf" ? "On: documents locked with your phone's lock" : "On: app lock with your phone's lock")
@@ -441,7 +627,7 @@ $(function () {
 
     // Recent activity (from the "added" flags and Device unlock setup time)
     var events = [];
-    ["fitness", "registration"].forEach(function (k) {
+    D.REAL.forEach(function (k) {
       var flag = window.DGBStore ? window.DGBStore.getFlag(k) : null;
       if (flag && flag.addedAt) { events.push({ at: flag.addedAt, text: names[k] + " added" }); }
     });
@@ -456,7 +642,8 @@ $(function () {
   }
 
   $(document).on("click", "#panelShow", function () {
-    openViewer(DOCS.fitness.isReal ? "fitness" : "registration");
+    // Start on the most important document that has been added.
+    openViewer(D.REAL.filter(function (k) { return DOCS[k] && DOCS[k].isReal; })[0] || D.REAL[0]);
   });
   $(document).on("click", "#panelSettings", function () {
     $("#tab-settings").trigger("click");
@@ -515,12 +702,10 @@ $(function () {
   }
 
   function openViewer(start) {
-    var tabs = [
-      { id: "fitness", label: "Fitness", title: "Certificate of Fitness" },
-      { id: "registration", label: "Registration", title: "Certificate of Registration" },
-      { id: "insurance", label: "Insurance", title: "Insurance", kind: "soon" },
-      { id: "licence", label: "Licence", title: "Driver's licence", kind: "soon" }
-    ];
+    // Tabs (and the swipe order) follow the shared document order.
+    var tabs = D.ORDER.map(function (id) {
+      return { id: id, label: D.SHORT[id], title: D.TITLE[id], kind: D.REAL.indexOf(id) === -1 ? "soon" : "" };
+    });
     tabs.forEach(function (tab) {
       if (tab.kind === "soon") { return; }
       var doc = DOCS[tab.id];

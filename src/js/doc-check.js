@@ -792,7 +792,7 @@ window.DGBCheck = (function () {
       var pair = slot === "fitness" ? [plain, otherRecord.fields] : [otherRecord.fields, plain];
       var cmp = window.DGBVehicle.compare(pair[0], pair[1]);
       report.vehicle = cmp;
-      report.vehicleOrder = ["fitness", "registration"];
+      report.vehicleOrder = ["fitness", "registration"]; // which side is "a" / "b" in report.vehicle (display shows registration first)
       if (!cmp.compared.length) {
         add("vehicle", "warn", "Couldn't compare with your other certificate", "Neither chassis nor plate was found on both.");
       } else if (cmp.mismatches.length) {

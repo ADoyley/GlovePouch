@@ -27,6 +27,7 @@ glovebox/
     layout.css            Phone-sideways and desktop page layouts (load last)
   src/js/
     theme.js              Applies saved accent/leather/text size on every page (load first)
+    doc-order.js          The one document order used everywhere (registration, fitness, insurance, licence)
     storage.js            Helpers for the dgb_ localStorage keys (non-sensitive flags/settings)
     secure-store.js       Encrypted vault: saved files + details (IndexedDB + AES-GCM)
     loader.js             Lazy loading: DGBLoad.use("viewer") etc. fetches a part the first time it's needed
@@ -35,7 +36,8 @@ glovebox/
     doc-viewer.js         Full-screen hand-over viewer (css: doc-viewer.css)
     device-lock.js        Device unlock: the light, everyday part (on/off, mode, messages)
     device-lock-core.js   Device unlock: the passkey (WebAuthn, PRF) code, loaded on first use
-    lock-guard.js         In the <head> of private pages: redirects when locked, auto-lock
+    lock-guard.js         In the <head> of every page but index: redirects when locked, auto-lock,
+                          "return to start when I leave the app" + privacy cover
     lock-screen.js        Lock screen: Get started / Unlock / Reset glove box
     doc-rules.js, doc-sig.js, doc-check.js   Document checks (see below)
     settings.js           Settings drawer + pamphlet fold animation (loaded when Settings first opens)
@@ -78,11 +80,13 @@ jQuery 3.7.1 is loaded from the official CDN (`https://code.jquery.com`), so the
 The Settings drawer slides in and its front cover swings open. Each section
 (Profile, Customization, App settings, About) then unfolds in three pamphlet
 folds (about 800ms in total; the cover swing is also 800ms), and folds shut again in reverse. Only one section is open at a time.
-The timings live at the top of `src/js/settings.js` and in `src/css/settings.css`;
-keep the two in step. With "reduce motion" switched on in the phone's settings,
+The drawer arrives in 540ms with a gentle glide (`cubic-bezier(.22, 1, .36, 1)`) and leaves a bit
+quicker (340ms). These live as `--slide-in-ms` / `--slide-out-ms` in `base.css` and as `SLIDE_IN_MS` /
+`SLIDE_OUT_MS` at the top of `src/js/settings.js`; the other timings are there and in `src/css/settings.css`.
+Keep them in step. With "reduce motion" switched on in the phone's settings,
 everything simply shows and hides.
 
-After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v12`).
+After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v15`).
 
 ## Navigation bar
 
@@ -92,6 +96,10 @@ It is used on the dashboard (`data-nav="home"`), documents (`data-nav="documents
 and terms page (`data-nav="terms"`), not on the lock screen or onboarding screens.
 Share shows a "Coming soon" message for now. There is one menu in the page; CSS
 moves it depending on the layout (below), so nothing is rebuilt when you rotate.
+The menu slides in from its edge (up from the bottom, or in from the side when the phone is
+sideways) over 540ms, with the tabs following one after another (60ms apart). It plays the first
+time the menu appears in a visit, when you rotate the phone, and when the side rail moves to the
+other side; not on every tab change, and not in the desktop top bar. Reduce motion turns it off.
 
 ## Layouts (phone upright, phone sideways, desktop)
 
@@ -182,12 +190,64 @@ Saved documents live in `src/js/secure-store.js`:
   be decrypted or the fingerprint doesn't match, the dashboard shows a red tamper warning.
 - localStorage only keeps flags such as "a fitness certificate was added". Older versions' details are moved
   into the vault automatically.
-- The dashboard's "Vehicle check" card and the card overlay (which draws the saved PDF or picture) read the vault.
+- The dashboard's "Vehicle check" banner and the card overlay (which draws the saved PDF or picture) read the vault.
 - Settings > Clear all data also deletes the vault. The app asks the browser to keep its storage (`navigator.storage.persist()`).
 
 **Honest limits:** the documents are encrypted at rest in the browser, so they can't be found and read or
 quietly edited by browsing the phone's files. Without Device unlock, **anyone who can open the app on the
 phone can view them**. Encryption also doesn't stop someone deleting the app's data.
+
+## Document order
+
+Everywhere documents appear they follow one list, `DGB_DOCS.ORDER` in `src/js/doc-order.js`:
+
+1. **Motor Vehicle Registration** (MVRC / eMVRC)
+2. **Certificate of Fitness**
+3. **Insurance** (sample for now)
+4. **Driver's licence** (sample for now)
+
+That covers the dashboard cards (one per row, full width, sliding in one after another in
+that order), the
+desktop panels, the Vehicle check (registration line, column and button first), the documents
+page ("Which would you like to start with?" and the one-at-a-time flow), the documents page
+match table, and the hand-over viewer's tabs and swipe order. "Show documents" starts on the
+first document you have added. The vault's slot list (`secure-store.js`) and the guard's "is
+anything saved" checks read the same list. Exception: *Upcoming expiries* stays soonest-first
+(ties follow the order), because that list is about what's due next. To change the order, edit
+`doc-order.js` and the order of the four sleeves in `dashboard.html` (their `--i` sets the
+entrance stagger).
+
+## Dashboard cards and status banner
+
+**Cards:** one per row at full width, in the document order: Registration, Fitness, Insurance,
+Licence. Each cream slip sits in a clear plastic sleeve on the navy leather; inside, the details
+run two (or more) across. They slide in one after another (`--i` on each sleeve, 0.12 s apart;
+none with Reduce motion). Phone sideways: greeting and expiries on the left, the cards stacked on
+the right. Desktop keeps three columns (status + expiries | cards | at a glance), with the cards
+stacked in the middle at a readable width (max 640px).
+
+**Status banner** (the Vehicle check: "Both documents match this vehicle", "don't match",
+"couldn't be unlocked", "isn't complete", "Add your certificates"):
+
+- Shows for **30 seconds at most**, then glides away (height and fade, 0.7 s) so the cards slide
+  up and only "Hello, … / Your vehicle documents" stays at the top. **Hide** closes it at once.
+- The timer pauses while a finger/mouse or keyboard focus is on it, then gives at least 5 more
+  seconds to finish reading.
+- Shown again on the **next visit** (opening the app from the start screen, or a new tab) or when
+  its **status changes** (a different result, or a certificate becoming Expiring soon / Expired).
+  Drawing the same status again (Home and Documents, a reload) doesn't bring it back. Kept as
+  `dgb_statusSeen` in sessionStorage; the start screen clears it.
+- **Serious problems stay visible** after it has gone:
+  - certificates don't match: a red chip under the greeting ("Your certificates don't match"),
+    and a "Doesn't match your …" note on both cards;
+  - a certificate couldn't be unlocked (it may have been changed): the chip, and the card's
+    "Couldn't unlock" check and "Locked, add it again" line;
+  - a certificate has expired: the chip ("Registration has expired") and the card's red Expired badge.
+  Tapping the chip brings the banner back (focus moves to its Hide button).
+- Reduce motion: no glide, it just disappears.
+
+Tests: `glovebox-tools/cdp-status.mjs --expect pass` (matching documents) and `--expect fail`
+(after saving `cgdslike-mvrc-other-car.pdf`); `--real-timing` also checks the real 30 s limit.
 
 ## Showing documents (hand-over viewer)
 
@@ -195,8 +255,16 @@ Three taps: unlock (face / fingerprint / PIN), tap a certificate tile, hand the 
 
 - Tapping a real certificate tile opens the **actual saved file** full screen (`doc-viewer.js`): every PDF page
   drawn with pdf.js on a white background, scroll between pages, zoom with + / - or pinch; pictures shown as saved.
-- The other documents are tabs in the same viewer (swipe sideways). Insurance and licence are "coming soon"
-  placeholders, never real.
+- The other documents are tabs in the same viewer (swipe sideways), in the document order above.
+  Insurance and licence are "coming soon" placeholders, never real.
+- **Where things sit:** the press-and-hold hint and the big **Close** stay at the top (out of easy
+  reach on purpose). The document switcher is at the **bottom**, in thumb reach:
+  - phone upright: the tabs, then zoom / Details underneath, as one bottom dock above the phone's
+    safe area (the app's nav bar is hidden while the viewer is open, so there's no second bar);
+  - phone sideways: the tabs run under the document, and zoom / Details stay in the slim column on
+    the thumb side (right, or left with Left hand);
+  - desktop: the tabs move back to the top bar beside Close (more natural with a mouse) and zoom /
+    Details sit along the bottom.
 - A small "Unchanged since you added it" badge shows the vault's fingerprint check passed (red warning if not).
 - Extracted details only behind the small "Details" toggle.
 - While it's open the rest of the app is out of reach: no nav bar or settings, Back stays in the viewer.
@@ -222,7 +290,9 @@ the lock screen button becomes **Unlock**.
   challenge, origin, RP ID hash, user-verified flag, signature with the public key saved at setup). That proves
   the person at the phone just passed the phone's lock. It isn't an online login.
 - **Auto-lock:** after 5 minutes in the background or unused, and whenever the app is closed (sessionStorage).
-  Private pages (dashboard, documents, profile, intro) redirect to the lock screen when locked.
+  Private pages (dashboard, documents, profile, intro) redirect to the lock screen when locked. With
+  "Return to start" on (below), leaving the app locks straight away; the 5-minute timer still covers the
+  setting being off and long expected interruptions (e.g. ages in the file picker).
 - **Lost the passkey?** "Can't unlock? Reset glove box" on the lock screen deletes everything. There is no
   backdoor. Turning Device unlock off needs one more verification.
 - **Secure page needed:** WebAuthn only works on https or `http://localhost`. VS Code Live Server on
@@ -233,6 +303,36 @@ the lock screen button becomes **Unlock**.
   browsers fall back to the app gate. iOS home-screen apps (standalone PWAs) may keep their session when
   switched away, so the 5-minute background lock still applies, and iOS may clear the site's storage if the
   app isn't used for a long time.
+
+## Leaving the app (return to start)
+
+Settings > App settings > **Return to start when I leave the app** (on by default, `dgb_returnToStart`).
+`src/js/lock-guard.js` handles it on every page except index.html (terms loads it with `data-public`,
+so it gets this but no unlock gate).
+
+- **On the way out** (page hidden: another app, home, screen off, a call answered, a notification
+  tapped): `html.dgb-away` hides the page and a navy cover with the pouch logo goes on top at once, so
+  the app-switcher picture shows the cover, not a document. On touch phones a window `blur`
+  (notification shade, call banner) covers the page too, except while a dropdown/date picker is open.
+- **Coming back** (visibilitychange visible, focus, `resume`, `pageshow` from the back/forward cache, or
+  the page loaded again after the phone discarded it): if you were away for 1 second or more, the app
+  goes to index.html with `location.replace`. Device unlock on: locked (`?locked=left`), unlock again.
+  Off: the start screen. Shorter hides (a flicker) are ignored and the cover is removed.
+- **Not leaving:** the file picker/camera (any file input), links that open outside the app
+  (`target="_blank"`, e.g. the official site), the face/fingerprint prompt (`device-lock.js`) and the
+  share sheet (`navigator.share`) call `DGBAway.expect()` first. They're still sent back if they last
+  longer than 5 minutes. Moving between pages of the app is never "leaving" (`pagehide` marks it).
+- **Hand-over viewer:** always returns to start when you leave, even with the setting off, and the
+  document is covered the moment the app is hidden.
+- **Before anything is saved** (no documents, no Device unlock) the cover still shows but you stay on
+  the page, so first-time setup isn't lost while you look up a certificate number.
+- **Honest limits:** the phone decides when it takes the app-switcher picture; the cover goes on at the
+  first event the browser gives, which is usually in time but can't be guaranteed on every phone
+  (iPhones in particular). Pulling down the notification shade or Control Center doesn't hide the page on most
+  phones; only touch phones that report `blur` cover it.
+
+Test: `glovebox-tools/cdp-leave.mjs` (Device unlock off) and the "Leaving the app" part of
+`cdp-lock.mjs` (on).
 
 ## Performance (light on low-memory phones)
 

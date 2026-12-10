@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f1f3d">
   <!-- Applies saved colours/text size before the page draws (no flash). -->
   <script src="../js/theme.js"></script>
+  <!-- Document order (registration, fitness, insurance, licence), shared by every page -->
+  <script src="../js/doc-order.js"></script>
   <!-- Sends a locked visitor to the lock screen before anything is drawn -->
   <script src="../js/lock-guard.js"></script>
   <title>Add Documents | Digital Glove Box</title>
@@ -56,16 +58,6 @@
         </header>
 
         <div class="option-list">
-          <button type="button" class="option-card" data-start="fitness">
-            <span class="option-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-            </span>
-            <span class="option-card__body">
-              <span class="option-card__title">Certificate of Fitness</span>
-              <span class="option-card__text">Your e-Fitness from the Island Traffic Authority.</span>
-            </span>
-          </button>
-
           <button type="button" class="option-card" data-start="registration">
             <span class="option-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10h16"/><circle cx="8" cy="14.5" r="1"/><path d="M12 14h6"/></svg>
@@ -75,13 +67,23 @@
               <span class="option-card__text">Your electronic MVRC (eMVRC) from Tax Administration Jamaica.</span>
             </span>
           </button>
+
+          <button type="button" class="option-card" data-start="fitness">
+            <span class="option-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+            </span>
+            <span class="option-card__body">
+              <span class="option-card__title">Certificate of Fitness</span>
+              <span class="option-card__text">Your e-Fitness from the Island Traffic Authority.</span>
+            </span>
+          </button>
         </div>
       </div>
 
       <!-- 2. Add the chosen document -->
       <div id="viewAdd" class="view" hidden>
         <header class="docs__header">
-          <h1 id="addTitle">Certificate of Fitness</h1>
+          <h1 id="addTitle">Certificate of Registration</h1>
           <p class="docs__lead">Add it from your phone, or get a fresh copy from the official website.</p>
         </header>
 

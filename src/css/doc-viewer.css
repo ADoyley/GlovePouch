@@ -18,21 +18,37 @@ body.hv-open .drawer { display: none !important; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* ---------- top bar: document tabs + big Close ---------- */
+/* ---------- top bar: how to leave + big Close ---------- */
 .hv__bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 8px 8px 4px;
+  padding: 8px 8px 6px 12px;
   border-bottom: 1px solid #e3e6ee;
 }
 
+/* ---------- document switcher: at the bottom, in thumb reach ----------
+   Sits just above the zoom / Details tools; both together form one bottom
+   "dock". (The app's own nav bar is hidden while the viewer is open, so
+   there is never a second bar under it.) Desktop puts it back at the top
+   (layout.css). */
+.hv__switch {
+  padding: 6px 8px 2px;
+  border-top: 1px solid #e3e6ee;
+  background: #fafbfc;
+}
+
 .hv__tabs {
-  flex: 1;
   display: flex;
+  justify-content: center;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* When the tabs don't fit, start from the left so the first is never cut off */
+@supports (justify-content: safe center) {
+  .hv__tabs { justify-content: safe center; }
 }
 
 .hv__tab {
@@ -109,10 +125,9 @@ body.hv-open .drawer { display: none !important; }
 }
 
 .hv__exit {
+  flex: 1;
   margin: 0;
-  padding: 2px 12px 4px;
-  text-align: right;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: #6b7280;
   transition: color 0.2s;
 }
@@ -243,8 +258,8 @@ body.hv-open .drawer { display: none !important; }
   justify-content: center;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px 10px;
-  border-top: 1px solid #e3e6ee;
+  padding: 4px 8px 10px;   /* .hv adds the phone's safe-area inset below */
+  background: #fafbfc;
 }
 
 .hv__tool {

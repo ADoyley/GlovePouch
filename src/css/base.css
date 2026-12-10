@@ -1,5 +1,11 @@
 /* ---------- Base ---------- */
 :root {
+  /* Slide-in timings for the menu and the Settings drawer (settings.js keeps
+     SLIDE_IN_MS / SLIDE_OUT_MS in step). Arriving is slower than leaving. */
+  --slide-in-ms: 540ms;
+  --slide-out-ms: 340ms;
+  --ease-in-glide: cubic-bezier(.22, 1, .36, 1);   /* fast start, gentle stop */
+  --ease-out-exit: cubic-bezier(.4, 0, .7, .2);    /* gentle start, quick finish */
   --navy-dark: #0b1730;
   --navy: #14284f;
   --navy-light: #1d3768;
@@ -84,4 +90,32 @@ body {
    a display value (e.g. buttons styled with display: inline-flex). */
 [hidden] {
   display: none !important;
+}
+
+/* ---------- Privacy cover when you leave the app (lock-guard.js) ----------
+   html.dgb-away hides everything on the page straight away (the hand-over
+   viewer too), and .away-cover draws navy with the pouch logo on top, so the
+   phone's app-switcher picture never shows a document. */
+html.dgb-away body > *:not(.away-cover) {
+  visibility: hidden !important;
+}
+.away-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;            /* above everything, including the viewer */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 38%, var(--navy-light, #1d3768), var(--navy-dark, #0b1730) 70%);
+  color: var(--gold-light, #f3d77a);
+  font-size: 0.95rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.away-cover svg {
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
 }

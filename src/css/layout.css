@@ -174,16 +174,17 @@
   html[data-nav-side="left"] .drawer.is-unfolded .drawer__cover { transform: rotateY(180deg); }
 
   /* --- Hand-over viewer: the document gets the full height; zoom and
-     Details move to a slim column on the thumb side. --- */
+     Details move to a slim column on the thumb side, the document tabs sit
+     under the document (thumb reach), Close stays top. --- */
   .hv {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "bar tools" "hint tools" "track tools";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "bar tools" "track tools" "switch tools";
   }
-  .hv__bar { grid-area: bar; padding-top: 4px; }
-  .hv__exit { grid-area: hint; }
+  .hv__bar { grid-area: bar; padding-top: 4px; padding-bottom: 4px; }
   .hv__track { grid-area: track; min-height: 0; }
+  .hv__switch { grid-area: switch; padding-bottom: 4px; }
   .hv__tools {
     grid-area: tools;
     flex-direction: column;
@@ -196,7 +197,7 @@
   .hv__tools .hv__tool { width: 64px; }
   html[data-nav-side="left"] .hv {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "tools bar" "tools hint" "tools track";
+    grid-template-areas: "tools bar" "tools track" "tools switch";
   }
   html[data-nav-side="left"] .hv__tools { border-left: 0; border-right: 1px solid #e3e6ee; }
   /* the page sits in a comfortable reading width, centred */
@@ -229,11 +230,9 @@
   }
   .dash-side .dash__header { text-align: left; }
   .dash-side .dash__lead { margin-left: 0; }
-  .dash-main .sleeves { max-width: 620px; margin: 0 auto; }
-  .dash-main .pocket { max-width: 620px; margin-left: auto; margin-right: auto; }
-  .sleeve--insurance .doc-card { min-height: 420px; }
-  .sleeve--fitness .doc-card,
-  .sleeve--registration .doc-card { min-height: 202px; }
+  /* the cards stay one per row in the middle column, at a readable width */
+  .dash-main .card-stack { max-width: 640px; margin: 0 auto; }
+  .dash-side .status-chip { margin-left: 0; }
   #panelExpiry { display: block; }
   .dash-extra { display: block; }
   .dash-extra .dash-panel:first-child { margin-top: 0; }
@@ -255,9 +254,30 @@
   .drawer { top: var(--topbar-h); overflow: hidden; }
   .drawer__panel { width: 440px; }
 
-  /* --- Hand-over viewer: pages centred at a readable size --- */
-  .hv__bar,
-  .hv__exit { padding-left: max(16px, calc((100% - 1100px) / 2)); padding-right: max(16px, calc((100% - 1100px) / 2)); }
+  /* --- Hand-over viewer: pages centred at a readable size. With a mouse,
+     tabs along the top read more naturally, so the switcher goes back up
+     beside Close (one top bar); zoom / Details stay at the bottom. --- */
+  .hv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "switch bar" "track track" "tools tools";
+  }
+  .hv__switch {
+    grid-area: switch;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 8px 8px 6px max(16px, calc((100vw - 1100px) / 2));
+    border-top: 0;
+    border-bottom: 1px solid #e3e6ee;
+    background: none;
+  }
+  .hv__switch .hv__tabs { justify-content: flex-start; }
+  .hv__bar { grid-area: bar; padding-right: max(16px, calc((100vw - 1100px) / 2)); }
+  .hv__bar .hv__exit { text-align: right; }
+  .hv__track { grid-area: track; min-height: 0; }
+  .hv__tools { grid-area: tools; border-top: 1px solid #e3e6ee; }
   .hv__scroll { padding: 0 max(8px, calc((100% - 900px) / 2)) 16px; }
 }
 
