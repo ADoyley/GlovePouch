@@ -133,3 +133,97 @@
 @media (prefers-reduced-motion: reduce) {
   .start-btn { animation: none; }
 }
+
+/* ---------- First-time setup, step 2: Device unlock ---------- */
+.unlock-step[hidden] { display: none; }
+
+.unlock-choice {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.unlock-option {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 14px 14px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  background: rgba(11, 23, 48, 0.55);
+  color: #e9e1c7;
+  cursor: pointer;
+}
+
+.unlock-option:has(input:checked) {
+  border-color: var(--gold);
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}
+
+.unlock-option:has(input:disabled) { opacity: 0.55; cursor: default; }
+.unlock-option:has(input:focus-visible) { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+
+.unlock-option input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--gold);
+}
+
+.unlock-option__body { display: flex; flex-direction: column; gap: 4px; }
+.unlock-option__title { font-size: 1rem; color: var(--gold-light); }
+.unlock-option__text { font-size: 0.8rem; line-height: 1.45; color: rgba(233, 225, 199, 0.85); }
+
+.unlock-tag {
+  display: block;
+  width: max-content;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--navy-dark);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.unlock-fallback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-left: 4px solid #c08a12;
+  background: rgba(0, 0, 0, 0.28);
+  color: #e9e2cc;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.unlock-fallback[hidden] { display: none; }
+.unlock-fallback p + p { margin-top: 6px; }
+.unlock-fallback__title { color: var(--gold-light); font-size: 0.95rem; }
+
+.unlock-msg { min-height: 1.4em; margin-top: 12px; font-size: 0.85rem; color: #e9e1c7; }
+
+.unlock-skip {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--gold-light);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.unlock-skip[hidden] { display: none; }
+.unlock-skip:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }

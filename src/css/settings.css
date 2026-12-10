@@ -557,3 +557,22 @@ body.drawer-open { overflow: hidden; }
   line-height: 1.35;
   color: #d3ccb6;
 }
+
+/* Small gold "Recommended" tag next to a setting's name */
+.set-tag {
+  display: inline-block;
+  align-self: flex-start;
+  width: max-content;
+  margin: 4px 0 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--accent-rgb), 0.6);
+  color: var(--gold-light);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* "Clear all my data" sits at the end of About now */
+#content-about .danger { margin-top: 4px; }

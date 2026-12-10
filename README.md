@@ -37,7 +37,7 @@ glovebox/
     device-lock.js        Device unlock: the light, everyday part (on/off, mode, messages)
     device-lock-core.js   Device unlock: the passkey (WebAuthn, PRF) code, loaded on first use
     lock-guard.js         In the <head> of every page but index: redirects when locked, auto-lock,
-                          "return to start when I leave the app" + privacy cover
+                          return to start when you leave the app (always on) + privacy cover
     lock-screen.js        Lock screen: Get started / Unlock / Reset glove box
     doc-rules.js, doc-sig.js, doc-check.js   Document checks (see below)
     settings.js           Settings drawer + pamphlet fold animation (loaded when Settings first opens)
@@ -86,7 +86,7 @@ quicker (340ms). These live as `--slide-in-ms` / `--slide-out-ms` in `base.css` 
 Keep them in step. With "reduce motion" switched on in the phone's settings,
 everything simply shows and hides.
 
-After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v15`).
+After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v16`).
 
 ## Navigation bar
 
@@ -191,7 +191,7 @@ Saved documents live in `src/js/secure-store.js`:
 - localStorage only keeps flags such as "a fitness certificate was added". Older versions' details are moved
   into the vault automatically.
 - The dashboard's "Vehicle check" banner and the card overlay (which draws the saved PDF or picture) read the vault.
-- Settings > Clear all data also deletes the vault. The app asks the browser to keep its storage (`navigator.storage.persist()`).
+- Settings > About > Clear all my data also deletes the vault. The app asks the browser to keep its storage (`navigator.storage.persist()`).
 
 **Honest limits:** the documents are encrypted at rest in the browser, so they can't be found and read or
 quietly edited by browsing the phone's files. Without Device unlock, **anyone who can open the app on the
@@ -274,8 +274,28 @@ Three taps: unlock (face / fingerprint / PIN), tap a certificate tile, hand the 
 
 ## Device unlock (face, fingerprint or phone PIN)
 
-Turn on in Settings > App settings > Device unlock, or from the offer after adding a document. Once on,
-the lock screen button becomes **Unlock**.
+**On by default.** A passkey has to be made on the phone, so it can't simply be "on" from the start;
+instead it's part of first-time setup and pre-selected:
+
+1. **First-time setup** (`profile.html`, step 2, after name and age): "Protect your glove box".
+   *Use my fingerprint, face or PIN* (Recommended) is already selected, so one tap on **Set up Device
+   unlock** asks the phone. *Not now* turns the button into Continue.
+   - **No fingerprint / face / PIN available** (no platform authenticator, or not https): that option is
+     greyed out with the reason, *Not now* is selected, and the page says plainly that the app still
+     covers your documents and goes back to the start screen when you leave it. Continue goes on.
+   - **Cancelled or failed:** "Device unlock wasn't set up" with the phone's reason, the same
+     explanation, **Try again** and **Continue without it**. Nobody is stuck on this step.
+   - No PRF on the phone: it's set up as the app gate (below), and the step says so.
+2. **People who set up before v16** with it off get a one-time dashboard prompt, "Protect your glove
+   box", with **Turn on Device unlock** and **Not now** (Escape = Not now). Shown only if the phone can
+   do it.
+3. The documents page still offers "Protect it" after a document is saved, if it's off.
+4. **Settings > App settings > Device unlock** (marked Recommended) can still turn it off, or on again.
+   It can be turned on before any document is saved.
+
+The answer is kept in `dgb_unlockAsked` (`done`, `declined`, `off` from the Settings switch,
+`unavailable`), so nobody is asked twice; "unavailable" doesn't count, so the prompt can appear later on a
+phone/page that supports it. Once on, the lock screen button becomes **Unlock**.
 
 - Uses a **passkey** on the phone's built-in authenticator (WebAuthn:
   `authenticatorAttachment: "platform"`, `userVerification: "required"`, `residentKey: "preferred"`).
@@ -290,9 +310,9 @@ the lock screen button becomes **Unlock**.
   challenge, origin, RP ID hash, user-verified flag, signature with the public key saved at setup). That proves
   the person at the phone just passed the phone's lock. It isn't an online login.
 - **Auto-lock:** after 5 minutes in the background or unused, and whenever the app is closed (sessionStorage).
-  Private pages (dashboard, documents, profile, intro) redirect to the lock screen when locked. With
-  "Return to start" on (below), leaving the app locks straight away; the 5-minute timer still covers the
-  setting being off and long expected interruptions (e.g. ages in the file picker).
+  Private pages (dashboard, documents, profile, intro) redirect to the lock screen when locked. Once a
+  document is saved, leaving the app locks straight away (below); the 5-minute timer covers first-time
+  setup before a document is saved and long expected interruptions (e.g. ages in the file picker).
 - **Lost the passkey?** "Can't unlock? Reset glove box" on the lock screen deletes everything. There is no
   backdoor. Turning Device unlock off needs one more verification.
 - **Secure page needed:** WebAuthn only works on https or `http://localhost`. VS Code Live Server on
@@ -306,7 +326,8 @@ the lock screen button becomes **Unlock**.
 
 ## Leaving the app (return to start)
 
-Settings > App settings > **Return to start when I leave the app** (on by default, `dgb_returnToStart`).
+**Always on**; there's no switch for it. (`lock-guard.js` deletes a `dgb_returnToStart` value left by
+older versions.)
 `src/js/lock-guard.js` handles it on every page except index.html (terms loads it with `data-public`,
 so it gets this but no unlock gate).
 
@@ -322,17 +343,29 @@ so it gets this but no unlock gate).
   (`target="_blank"`, e.g. the official site), the face/fingerprint prompt (`device-lock.js`) and the
   share sheet (`navigator.share`) call `DGBAway.expect()` first. They're still sent back if they last
   longer than 5 minutes. Moving between pages of the app is never "leaving" (`pagehide` marks it).
-- **Hand-over viewer:** always returns to start when you leave, even with the setting off, and the
-  document is covered the moment the app is hidden.
-- **Before anything is saved** (no documents, no Device unlock) the cover still shows but you stay on
-  the page, so first-time setup isn't lost while you look up a certificate number.
+- **Hand-over viewer:** always returns to start when you leave, and the document is covered the moment
+  the app is hidden.
+- **Before a document is saved** (first-time setup) the cover still shows but you stay on the page, so
+  setup isn't lost while you look up a certificate number in your email. This holds even when Device
+  unlock was just set up: there's nothing private on screen yet, and the 5-minute timer still locks
+  the app if you're away longer.
 - **Honest limits:** the phone decides when it takes the app-switcher picture; the cover goes on at the
   first event the browser gives, which is usually in time but can't be guaranteed on every phone
   (iPhones in particular). Pulling down the notification shade or Control Center doesn't hide the page on most
   phones; only touch phones that report `blur` cover it.
 
-Test: `glovebox-tools/cdp-leave.mjs` (Device unlock off) and the "Leaving the app" part of
-`cdp-lock.mjs` (on).
+Test: `glovebox-tools/cdp-leave.mjs` (Device unlock off), the "Leaving the app" part of
+`cdp-lock.mjs` (on) and `cdp-setup.mjs` (first-time setup with Device unlock on).
+
+## Settings layout (v16)
+
+- **App settings:** expiry reminders, quick-share length (both coming soon) and Device unlock
+  (Recommended), with Lock now when it's on.
+- **About:** what the app is, how your documents are protected, the disclaimer, version and terms, then
+  **Clear all my data** at the end (red danger button; a second "Yes, clear everything" / Cancel step).
+
+Device unlock tests: `glovebox-tools/cdp-setup.mjs --prf` and `--no-prf` (first-time step, one tap,
+cancelled, unavailable, the one-time prompt, Settings, Clear all), plus `cdp-lock.mjs`.
 
 ## Performance (light on low-memory phones)
 

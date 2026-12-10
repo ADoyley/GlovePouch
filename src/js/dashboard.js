@@ -685,6 +685,66 @@ $(function () {
   }
   loadVault();
 
+  // ---------- One-time "turn on Device unlock?" (people from before v16) ----------
+  // Device unlock is on by default: new people set it up in first-time setup
+  // (profile.js). Anyone who has it off and was never asked sees this once,
+  // if their phone can do it. Turning it on, "Not now" or Escape all count as
+  // an answer (dgb_unlockAsked), so it never nags.
+  var $prompt = $("#unlockPrompt");
+  var promptBusy = false;
+  var ANSWERED = { done: true, declined: true, off: true };
+
+  function promptAnswered(answer) {
+    try { localStorage.setItem(PREFIX + "unlockAsked", answer); } catch (e) { /* storage blocked */ }
+  }
+  function closePrompt() {
+    $prompt.attr("hidden", "hidden");
+    $(document).off("keydown.unlockPrompt");
+  }
+  function maybeAskForUnlock() {
+    if (!window.DGBLock || window.DGBLock.isEnabled() || ANSWERED[localStorage.getItem(PREFIX + "unlockAsked")]) { return; }
+    window.DGBLock.available().then(function (ok) {
+      if (!ok || document.body.classList.contains("hv-open") || window.DGBLock.isEnabled()) { return; }
+      window.DGBLock.preload(); // so the phone's prompt appears right after the tap
+      $prompt.removeAttr("hidden");
+      $("#unlockPromptOn").trigger("focus");
+      // Keep the keyboard inside the dialog; Escape = Not now.
+      $(document).on("keydown.unlockPrompt", function (event) {
+        if (event.key === "Escape" && !promptBusy) { $("#unlockPromptLater").trigger("click"); }
+        if (event.key === "Tab") {
+          var $btns = $prompt.find("button:not(:disabled)");
+          var first = $btns.first()[0], last = $btns.last()[0];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      });
+    });
+  }
+  $("#unlockPromptOn").on("click", function () {
+    if (promptBusy) { return; }
+    promptBusy = true;
+    var $btn = $(this).prop("disabled", true);
+    $("#unlockPromptMsg").text("Follow your phone's prompt\u2026");
+    window.DGBLock.setup().then(function (cfg) {
+      promptAnswered("done");
+      $("#unlockPromptMsg").text(cfg && cfg.mode === "prf"
+        ? "Device unlock is on. Your documents are now locked with your phone's lock."
+        : "Device unlock is on, as an app lock (this phone can't give the app a key).");
+      renderPanels(); // "Device unlock: On" on desktop
+      setTimeout(closePrompt, 1400);
+    }, function (error) {
+      $("#unlockPromptMsg").text(window.DGBLock.friendly(error) + " You can also turn it on later in Settings.");
+      $btn.prop("disabled", false).text("Try again");
+    }).then(function () { promptBusy = false; });
+  });
+  $("#unlockPromptLater").on("click", function () {
+    if (promptBusy) { return; }
+    promptAnswered("declined");
+    closePrompt();
+  });
+  // Ask a moment after the dashboard has settled.
+  setTimeout(maybeAskForUnlock, 1200);
+
   // ---------- Showing the saved documents (hand-over viewer) ----------
   // One tap on a real card opens the actual document full screen
   // (doc-viewer.js), with the other documents as tabs in the same viewer.

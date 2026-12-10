@@ -87,6 +87,113 @@ $(function () {
     // These keys stay on the device. Nothing is sent to a server.
     localStorage.setItem(PREFIX + "firstName", name);
     localStorage.setItem(PREFIX + "age", ageText);
+    // Next: protect the glove box (unless Device unlock is already on).
+    if (window.DGBLock && window.DGBLock.isEnabled()) {
+      window.location.href = "documents.html";
+    } else {
+      showUnlockStep();
+    }
+  });
+
+  /* ---------- Step 2: Device unlock (on by default) ----------
+   * "Use my fingerprint, face or PIN" is already selected, so one tap on
+   * "Set up Device unlock" asks the phone (WebAuthn passkey, device-lock.js).
+   * If the phone can't do it, or setup fails or is cancelled, we say so
+   * plainly and the person carries on without it (never stuck here).
+   * dgb_unlockAsked remembers the answer, so the dashboard's one-time
+   * "turn it on?" prompt (for people who set up before v16) doesn't ask again.
+   */
+  var $step = $("#unlockStep");
+  var $go = $("#unlockGo");
+  var $skip = $("#unlockSkip");
+  var $msg = $("#unlockMsg");
+  var $fallback = $("#unlockFallback");
+  var canUnlock = false;
+  var busy = false;
+
+  function choice() {
+    return $("input[name='unlockChoice']:checked").val();
+  }
+
+  function updateButton() {
+    $go.text(choice() === "on" ? "Set up Device unlock" : "Continue");
+  }
+
+  function showFallback(title, text) {
+    $("#unlockFallbackTitle").text(title);
+    $("#unlockFallbackText").text(text);
+    $fallback.removeAttr("hidden");
+  }
+
+  function finish(answer) {
+    localStorage.setItem(PREFIX + "unlockAsked", answer);
     window.location.href = "documents.html";
+  }
+
+  function showUnlockStep() {
+    $form.attr("hidden", "hidden");
+    $(".profile-panel > .profile__header").attr("hidden", "hidden");
+    $step.removeAttr("hidden");
+    $("#unlockStepTitle").trigger("focus");
+    updateButton();
+    if (!window.DGBLock) {
+      noUnlock();
+      return;
+    }
+    $go.prop("disabled", true);
+    window.DGBLock.available().then(function (ok) {
+      canUnlock = ok;
+      $go.prop("disabled", false);
+      if (ok) {
+        // Fetch the passkey code now, so the phone's prompt appears straight after the tap.
+        window.DGBLock.preload();
+      } else {
+        noUnlock();
+      }
+    });
+  }
+
+  // No fingerprint/face/PIN available to the app here: say so, pick "Not now".
+  function noUnlock() {
+    canUnlock = false;
+    $("#unlockOptOn input").prop({ disabled: true, checked: false });
+    $("#unlockOptOff input").prop("checked", true);
+    $("#unlockOnText").text("Not available on this phone or browser. It needs a screen lock (fingerprint, face or PIN), and the app opened over https.");
+    showFallback("Device unlock isn't available here", "This phone or browser can't let the app use its lock.");
+    updateButton();
+  }
+
+  $("input[name='unlockChoice']").on("change", function () {
+    $msg.text("");
+    updateButton();
+  });
+
+  $go.on("click", function () {
+    if (busy) { return; }
+    if (choice() !== "on" || !canUnlock) {
+      finish(canUnlock ? "declined" : "unavailable");
+      return;
+    }
+    busy = true;
+    $go.prop("disabled", true).attr("aria-busy", "true");
+    $fallback.attr("hidden", "hidden");
+    $msg.text("Follow your phone's prompt\u2026");
+    window.DGBLock.setup().then(function (cfg) {
+      $msg.text(cfg && cfg.mode === "prf"
+        ? "Device unlock is on. Your documents will be locked with your phone's lock."
+        : "Device unlock is on, as an app lock (this phone can't give the app a key).");
+      setTimeout(function () { finish("done"); }, 900);
+    }, function (error) {
+      busy = false;
+      $go.prop("disabled", false).removeAttr("aria-busy").text("Try again");
+      $msg.text("");
+      showFallback("Device unlock wasn't set up", window.DGBLock.friendly(error));
+      $skip.removeAttr("hidden");
+      $skip.trigger("focus");
+    });
+  });
+
+  $skip.on("click", function () {
+    finish("declined");
   });
 });

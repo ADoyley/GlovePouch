@@ -118,6 +118,22 @@
     </section>
   </main>
 
+  <!-- One-time "turn on Device unlock?" for people who set up before it was
+       on by default (dashboard.js). "Not now" (or Escape) dismisses it for good. -->
+  <div id="unlockPrompt" class="unlock-prompt" hidden role="dialog" aria-modal="true" aria-labelledby="unlockPromptTitle" aria-describedby="unlockPromptText">
+    <div class="unlock-prompt__backdrop"></div>
+    <div class="unlock-prompt__sheet">
+      <svg class="unlock-prompt__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg>
+      <h2 id="unlockPromptTitle">Protect your glove box</h2>
+      <p id="unlockPromptText">Device unlock is now on by default. Use your phone's fingerprint, face or PIN so only you can open your documents. It locks itself after 5 minutes away.</p>
+      <p class="unlock-prompt__msg" id="unlockPromptMsg" aria-live="polite"></p>
+      <div class="unlock-prompt__actions">
+        <button type="button" class="unlock-prompt__on" id="unlockPromptOn">Turn on Device unlock</button>
+        <button type="button" class="unlock-prompt__later" id="unlockPromptLater">Not now</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Larger view of a tapped SAMPLE card. Real certificates open in the hand-over viewer (doc-viewer.js). -->
   <div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
     <div class="overlay__backdrop" data-close="true"></div>
@@ -241,7 +257,7 @@
           <button type="button" class="set-section__toggle" id="toggle-app"
                   aria-expanded="false" aria-controls="content-app">
             <span class="set-section__title">App settings</span>
-            <span class="set-section__hint">Device unlock, reminders, data</span>
+            <span class="set-section__hint">Device unlock, reminders, quick share</span>
           </button>
           <!-- The content is split into hinged "folds" that open like a pamphlet. -->
           <div class="set-section__content" id="content-app" role="region"
@@ -270,41 +286,19 @@
 
             </div>
             <div class="fold">
-            <!-- Return to start: leaving the app hides everything and comes back
-                 to the start screen (lock-guard.js). On unless turned off. -->
-            <div class="set-row">
-              <label class="set-row__label" for="setReturnToStart">
-                Return to start when I leave the app
-                <span class="set-row__desc">Covers your documents and goes back to the start screen when you switch apps, take a call or lock the screen</span>
-              </label>
-              <input type="checkbox" class="switch" id="setReturnToStart" role="switch">
-            </div>
-
-            <!-- Device unlock: Face ID / fingerprint / phone PIN (device-lock.js) -->
+            <!-- Device unlock: Face ID / fingerprint / phone PIN (device-lock.js).
+                 Set up during first-time setup (recommended, on by default);
+                 this switch can still turn it off, or on again. -->
             <div class="set-row">
               <label class="set-row__label" for="setDeviceUnlock">
-                Device unlock
-                <span class="set-row__desc">Use your face, fingerprint or phone PIN to open the app</span>
+                Device unlock <span class="set-tag">Recommended</span>
+                <span class="set-row__desc">Only your face, fingerprint or phone PIN opens the app. Leaving the app always covers your documents and goes back to the start screen.</span>
               </label>
               <input type="checkbox" class="switch" id="setDeviceUnlock" role="switch" aria-describedby="deviceUnlockStatus">
             </div>
             <p class="set-help" id="deviceUnlockStatus" aria-live="polite"></p>
             <button type="button" class="set-btn set-btn--ghost" id="lockNowBtn" hidden>Lock now</button>
 
-            </div>
-            <div class="fold">
-            <div class="danger">
-              <button type="button" class="set-btn set-btn--danger" id="clearDataBtn">Clear all my data</button>
-              <div class="danger__confirm" id="clearConfirm" hidden>
-                <p>This removes your name, age, document records and settings from this phone. It can't be undone.</p>
-                <div class="danger__actions">
-                  <button type="button" class="set-btn set-btn--danger" id="clearYes">Yes, clear everything</button>
-                  <button type="button" class="set-btn set-btn--ghost" id="clearNo">Cancel</button>
-                </div>
-              </div>
-            </div>
-
-            <p class="set-version">App version <span class="js-version">0.1.0</span></p>
             </div>
           </div>
         </section>
@@ -314,7 +308,7 @@
           <button type="button" class="set-section__toggle" id="toggle-about"
                   aria-expanded="false" aria-controls="content-about">
             <span class="set-section__title">About</span>
-            <span class="set-section__hint">The app, terms and privacy</span>
+            <span class="set-section__hint">The app, terms, privacy and your data</span>
           </button>
           <!-- The content is split into hinged "folds" that open like a pamphlet. -->
           <div class="set-section__content" id="content-about" role="region"
@@ -324,7 +318,7 @@
             </div>
             <div class="fold">
             <p>Your documents are saved encrypted on this phone (in the browser's storage), so they can't be read or quietly changed by browsing the phone's files.</p>
-            <p>Turn on <strong>Device unlock</strong> (App settings) so the app only opens with your face, fingerprint or phone PIN, and locks after 5 minutes away. On phones that support it, the documents can't even be decrypted until you unlock; on others it works as an app lock (Settings tells you which). Without it, anyone who can open the app on your phone can view your documents. If you lose access, the only way back in is to reset the glove box, which deletes everything.</p>
+            <p><strong>Device unlock</strong> is on by default: you set it up when you first start, so the app only opens with your face, fingerprint or phone PIN, and locks after 5 minutes away. On phones that support it, the documents can't even be decrypted until you unlock; on others it works as an app lock (App settings tells you which). You can turn it off in App settings, but then anyone who can open the app on your phone can view your documents. Leaving the app always covers your documents and goes back to the start screen. If you lose access, the only way back in is to reset the glove box, which deletes everything.</p>
             </div>
             <div class="fold">
             <p class="set-disclaimer">It organises copies only. It does not replace the official documents issued to you, and it is not affiliated with the Government of Jamaica, the Island Traffic Authority, Tax Administration Jamaica, or the Jamaica Constabulary Force.</p>
@@ -332,6 +326,19 @@
             <div class="fold">
             <p class="set-version">Version <span class="js-version">0.1.0</span></p>
             <a class="set-link" href="terms.html">Terms &amp; Conditions and Privacy Notice</a>
+            </div>
+            <div class="fold">
+            <!-- Clear all my data: two steps so nobody deletes everything by accident -->
+            <div class="danger">
+              <button type="button" class="set-btn set-btn--danger" id="clearDataBtn">Clear all my data</button>
+              <div class="danger__confirm" id="clearConfirm" hidden>
+                <p>This removes your name, age, documents, Device unlock and settings from this phone. It can't be undone.</p>
+                <div class="danger__actions">
+                  <button type="button" class="set-btn set-btn--danger" id="clearYes">Yes, clear everything</button>
+                  <button type="button" class="set-btn set-btn--ghost" id="clearNo">Cancel</button>
+                </div>
+              </div>
+            </div>
             </div>
           </div>
         </section>
