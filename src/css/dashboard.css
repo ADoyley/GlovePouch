@@ -672,3 +672,69 @@
   font-size: 0.68rem;
   line-height: 1.3;
 }
+
+/* ---------- One-time "turn on Device unlock?" prompt ---------- */
+.unlock-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+.unlock-prompt[hidden] { display: none; }
+.unlock-prompt__backdrop { position: absolute; inset: 0; background: rgba(7, 12, 24, 0.72); }
+.unlock-prompt__sheet {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  border: 2px dashed var(--stitch);
+  background: linear-gradient(160deg, var(--navy-light), var(--navy) 55%, var(--navy-dark));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  color: #e9e1c7;
+  text-align: center;
+  animation: promptIn 360ms var(--ease-in-glide, ease) both;
+}
+.unlock-prompt__icon {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.unlock-prompt h2 {
+  margin-top: 6px;
+  font-size: 1.15rem;
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+.unlock-prompt p { margin-top: 8px; font-size: 0.86rem; line-height: 1.5; }
+.unlock-prompt__msg { min-height: 1.3em; color: #f2cf73; }
+.unlock-prompt__msg:empty { min-height: 0; }
+.unlock-prompt__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.unlock-prompt__on,
+.unlock-prompt__later {
+  min-height: 48px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.unlock-prompt__on {
+  border: 0;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-deep));
+  color: var(--navy-dark);
+  font-weight: bold;
+}
+.unlock-prompt__later { border: 1px solid var(--gold); background: transparent; color: var(--gold-light); }
+.unlock-prompt__on:focus-visible,
+.unlock-prompt__later:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+@keyframes promptIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .unlock-prompt__sheet { animation: none; } }

@@ -16,7 +16,8 @@
  *    AUTO_LOCK_MS. Locking deletes the session id and the unlocked copy of the
  *    vault key (see secure-store.js), then goes back to the lock screen.
  *
- * "Return to start when I leave the app" (Settings, on by default)
+ * Return to start when you leave the app (always on; it used to be a
+ * Settings switch, removed in v16)
  *  - Leaving = the page is hidden (switching apps, home, screen off, a call
  *    answered, a notification tapped). On the way out a navy cover with the
  *    pouch logo goes over the page at once, so the app switcher picture
@@ -27,8 +28,12 @@
  *  - Things that are part of normal use don't count: the file picker or
  *    camera, links that open the official site, the share sheet and the
  *    face/fingerprint prompt. Those call DGBAway.expect() first.
- *  - The police hand-over viewer always returns to start, even with the
- *    setting off, so the document is never left on screen.
+ *  - The police hand-over viewer always returns to start, so the document
+ *    is never left on screen.
+ *  - First-time setup: until a document is saved there's nothing private on
+ *    screen, so leaving (e.g. to find a certificate in your email) covers the
+ *    page but keeps you where you were. With Device unlock already set up,
+ *    the 5-minute timer below still locks the app.
  */
 (function () {
   "use strict";
@@ -106,15 +111,15 @@
   var leaving = false;        // already on the way to the start screen
   var navigatedAway = false;  // the last hide was a move to another page
 
-  // Settings > "Return to start when I leave the app" (on unless turned off).
-  function returnOn() {
-    return localStorage.getItem("dgb_returnToStart") !== "off";
-  }
-  // Only once there's something to protect: a saved document or Device unlock.
-  // (During first-time setup, leaving to find a certificate number in your
-  // email shouldn't throw away what you just typed.)
+  // The old "Return to start" switch (v13-v15) could store "off". It's
+  // always on now, so tidy the old value away.
+  try { localStorage.removeItem("dgb_returnToStart"); } catch (e) { /* storage blocked */ }
+
+  // Only once there's something to protect: a saved document. (During
+  // first-time setup, leaving to find a certificate number in your email
+  // shouldn't throw away where you were, even with Device unlock set up;
+  // the unlock timer still applies.)
   function hasSomethingPrivate() {
-    if (cfg && cfg.enabled) { return true; }
     return ((window.DGB_DOCS && window.DGB_DOCS.REAL) || ["registration", "fitness"]).some(function (slot) {
       try { var f = JSON.parse(localStorage.getItem("dgb_" + slot) || "null"); return !!(f && f.added); }
       catch (e) { return false; }
@@ -125,7 +130,7 @@
   }
   function shouldReturn() {
     if (viewerOpen()) { return true; }              // hand-over viewer: always
-    return returnOn() && hasSomethingPrivate();
+    return hasSomethingPrivate();
   }
 
   // ----- Expected interruptions (file picker, passkey prompt, share sheet...) -----
@@ -321,7 +326,7 @@
     };
   }
 
-  window.DGBAway = { expect: expect, done: done, returnOn: returnOn, MIN_AWAY_MS: MIN_AWAY_MS };
+  window.DGBAway = { expect: expect, done: done, MIN_AWAY_MS: MIN_AWAY_MS };
 
   if (checkRecord()) { return; }
 
@@ -346,8 +351,8 @@
   }, 15000);
 
   // Coming back from the background: lock if it's been too long.
-  // (Kept for when "Return to start" is off, and for excused interruptions
-  // such as a long stay in the file picker.)
+  // (Covers first-time setup before a document is saved, and excused
+  // interruptions such as a long stay in the file picker.)
   document.addEventListener("visibilitychange", function () {
     if (leaving) { return; } // already going to the lock screen (left the app)
     if (document.visibilityState === "visible") {

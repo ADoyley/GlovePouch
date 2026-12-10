@@ -257,7 +257,6 @@
     $("input[name='navSide'][value='" + (dgbGet("navSide") === "left" ? "left" : "right") + "']").prop("checked", true);
 
     $("#setReminders").prop("checked", dgbGet("reminders") === "on");
-    $("#setReturnToStart").prop("checked", dgbGet("returnToStart") !== "off"); // on by default
     $("#setShareDuration").val(dgbGet("shareDuration") || "24h");
   }
 
@@ -355,16 +354,11 @@
     dgbSet("reminders", this.checked ? "on" : "off");
   });
 
-  // Read by lock-guard.js each time you leave the app.
-  $("#setReturnToStart").on("change", function () {
-    dgbSet("returnToStart", this.checked ? "on" : "off");
-  });
-
   $("#setShareDuration").on("change", function () {
     dgbSet("shareDuration", $(this).val());
   });
 
-  // Clear all data: two steps so nobody deletes everything by accident.
+  // Clear all data (in About): two steps so nobody deletes everything by accident.
   $("#clearDataBtn").on("click", function () {
     $("#clearConfirm").removeAttr("hidden");
     $("#clearNo").trigger("focus");
@@ -380,13 +374,9 @@
   var $unlockStatus = $("#deviceUnlockStatus");
   var unlockAvailable = false;
 
-  function hasSavedDocs() {
-    return ((window.DGB_DOCS && window.DGB_DOCS.REAL) || ["registration", "fitness"]).some(function (slot) {
-      var flag = window.DGBStore ? window.DGBStore.getFlag(slot) : null;
-      return !!(flag && flag.added);
-    });
-  }
-
+  // Device unlock is on by default: first-time setup asks for it (profile.js)
+  // and existing users get one prompt (dashboard.js). It can be set up before
+  // any document is saved, so the switch works whenever the phone supports it.
   function describeUnlock() {
     var cfg = window.DGBLock ? window.DGBLock.config() : null;
     var on = !!(cfg && cfg.enabled);
@@ -398,13 +388,10 @@
       $unlockStatus.text("On, as an app lock. This phone can't give the app a key, so the lock stops the app opening without your face, fingerprint or PIN, but the documents stay encrypted with this phone's app key (not your lock). Locks after 5 minutes away.");
     } else if (!unlockAvailable) {
       $unlock.prop("disabled", true);
-      $unlockStatus.text("Not available here. It needs a phone with a screen lock, and the app opened over https.");
-    } else if (!hasSavedDocs()) {
-      $unlock.prop("disabled", true);
-      $unlockStatus.text("Add a document first, then protect your glove box with your phone's lock.");
+      $unlockStatus.text("Not available here. It needs a phone with a screen lock, and the app opened over https. The app still covers your documents and goes back to the start screen when you leave it.");
     } else {
       $unlock.prop("disabled", false);
-      $unlockStatus.text("Off. Anyone who can open this app on your phone can view your documents.");
+      $unlockStatus.text("Off. Anyone who can open this app on your phone can view your documents. We recommend turning it on.");
     }
   }
 
@@ -425,6 +412,8 @@
     $unlockStatus.text(turnOn ? "Follow your phone's prompt\u2026" : "Confirm it's you to turn it off\u2026");
     var work = turnOn ? window.DGBLock.setup() : window.DGBLock.disable();
     work.then(function () {
+      // Answered: the one-time "turn it on?" prompt won't ask again.
+      dgbSet("unlockAsked", turnOn ? "done" : "off");
       $unlock.prop("disabled", false);
       describeUnlock();
     }, function (error) {

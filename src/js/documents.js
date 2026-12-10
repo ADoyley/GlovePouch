@@ -395,7 +395,8 @@ $(function () {
     });
   }
 
-  // After saving: offer Device unlock (face / fingerprint / phone PIN).
+  // After saving: offer Device unlock (face / fingerprint / phone PIN), a
+  // gentle second chance for anyone who chose "Not now" in first-time setup.
   function offerProtection() {
     $("#protectOffer").attr("hidden", true);
     if (!window.DGBLock || window.DGBLock.isEnabled()) {
@@ -415,6 +416,7 @@ $(function () {
     var $btn = $(this).prop("disabled", true);
     $("#protectMsg").text("Follow your phone's prompt\u2026");
     window.DGBLock.setup().then(function (cfg) {
+      localStorage.setItem("dgb_unlockAsked", "done"); // the dashboard won't ask again
       $btn.attr("hidden", true);
       $("#protectMsg").text(cfg.mode === "prf"
         ? "Done. Your documents are now locked with your phone's lock."

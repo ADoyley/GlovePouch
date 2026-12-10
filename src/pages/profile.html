@@ -33,6 +33,9 @@
     integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
     crossorigin="anonymous" defer></script>
   <script src="../js/storage.js" defer></script>
+  <!-- Device unlock step: loader.js fetches the passkey code when needed -->
+  <script src="../js/loader.js" defer></script>
+  <script src="../js/device-lock.js" defer></script>
   <script src="../js/profile.js" defer></script>
   <script src="../js/layout.js" defer></script>
 </head>
@@ -78,6 +81,44 @@
 
         <button type="submit" class="start-btn profile__cta" id="profileSubmit">Continue</button>
       </form>
+
+      <!-- Step 2 of first-time setup: Device unlock (on by default).
+           The recommended choice is already selected, so it's one tap. -->
+      <div id="unlockStep" class="unlock-step" hidden>
+        <header class="profile__header">
+          <h1 id="unlockStepTitle" tabindex="-1">Protect your glove box</h1>
+          <p class="profile__lead">Use your phone's fingerprint, face or PIN, so only you can open your documents.</p>
+        </header>
+
+        <fieldset class="unlock-choice">
+          <legend class="visually-hidden">Device unlock</legend>
+          <label class="unlock-option" id="unlockOptOn">
+            <input type="radio" name="unlockChoice" value="on" checked>
+            <span class="unlock-option__body">
+              <span class="unlock-option__title">Use my fingerprint, face or PIN <span class="unlock-tag">Recommended</span></span>
+              <span class="unlock-option__text" id="unlockOnText">The app opens only for you, and locks itself after 5 minutes away. We never see your fingerprint, face or PIN: your phone checks it.</span>
+            </span>
+          </label>
+          <label class="unlock-option" id="unlockOptOff">
+            <input type="radio" name="unlockChoice" value="off">
+            <span class="unlock-option__body">
+              <span class="unlock-option__title">Not now</span>
+              <span class="unlock-option__text">Anyone who can open the app on your phone could view your documents. You can turn Device unlock on later in Settings.</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <!-- Shown when Device unlock can't be used or wasn't set up -->
+        <div class="unlock-fallback" id="unlockFallback" role="status" hidden>
+          <p class="unlock-fallback__title" id="unlockFallbackTitle">Device unlock isn't on</p>
+          <p id="unlockFallbackText"></p>
+          <p>Your glove box still covers your documents and goes back to the start screen whenever you leave the app. You can turn Device unlock on any time in Settings &rsaquo; App settings.</p>
+        </div>
+
+        <p class="unlock-msg" id="unlockMsg" aria-live="polite"></p>
+        <button type="button" class="start-btn profile__cta" id="unlockGo">Set up Device unlock</button>
+        <button type="button" class="unlock-skip" id="unlockSkip" hidden>Continue without it</button>
+      </div>
     </section>
   </main>
   <script src="../js/register-sw.js"></script>
