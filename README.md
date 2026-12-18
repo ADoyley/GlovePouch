@@ -34,6 +34,7 @@ glovebox/
     pdf-loader.js         Loads pdf.js on demand; draws PDF pages (one shared worker, memory caps)
     vehicle-check.js      Compares the fitness and registration (same vehicle?)
     doc-viewer.js         Full-screen hand-over viewer (css: doc-viewer.css)
+    landscape.js          Phones: viewer sideways + full screen (orientation lock, or CSS-rotated stage)
     device-lock.js        Device unlock: the light, everyday part (on/off, mode, messages)
     device-lock-core.js   Device unlock: the passkey (WebAuthn, PRF) code, loaded on first use
     lock-guard.js         In the <head> of every page but index: redirects when locked, auto-lock,
@@ -86,7 +87,7 @@ quicker (340ms). These live as `--slide-in-ms` / `--slide-out-ms` in `base.css` 
 Keep them in step. With "reduce motion" switched on in the phone's settings,
 everything simply shows and hides.
 
-After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v16`).
+After changing any cached file, bump `CACHE_NAME` in `sw.js` (now `dgb-shell-v18`).
 
 ## Navigation bar
 
@@ -271,14 +272,81 @@ Three taps: unlock (face / fingerprint / PIN), tap a certificate tile, hand the 
   Leaving needs the owner: the phone's lock if Device unlock is on, otherwise **press and hold Close**.
 - The screen is kept awake while viewing (Screen Wake Lock, where supported).
 - Sample tiles (and certificates not added yet) still open the sample card overlay.
+- **Phones: opens sideways and full screen** (v18, below).
 
-## Device unlock (face, fingerprint or phone PIN)
+## Viewer in landscape (v18)
+
+"Show the officer" uses the whole phone, sideways. `src/js/landscape.js` (loaded with the dashboard, about
+7 KB) does it; `doc-viewer.js` calls it when it opens and closes.
+
+- **Android / Chrome (and the installed app):** the tap on a certificate tile is the user gesture the
+  browser needs, so `dashboard.js` calls `DGBLandscape.enter()` right inside the tap. That calls
+  `document.documentElement.requestFullscreen({ navigationUI: "hide" })` and then
+  `screen.orientation.lock("landscape")`. Both are feature-checked and wrapped in try/catch, so a "no" never
+  breaks anything. The phone turns the screen, and the viewer uses its normal phone-sideways layout:
+  - Close at the top;
+  - tabs under the document;
+  - zoom and Details in the thumb-side column.
+- **iPhone / iPad Safari, or anywhere the lock fails** (lock refused, not supported, full screen denied):
+  while a phone is held upright, the viewer gets the class `hv--rotated` (`doc-viewer.css`). It turns 90
+  degrees and becomes `100dvh` wide × `100vw` tall, so the document fills the screen sideways.
+  - Turn the phone to the left (top of the phone to the left) to read it.
+  - Inside it uses the same layout as a phone held sideways, and the safe-area insets are mapped to the
+    turned edges.
+  - If the person really turns the phone, the rotation comes off and the real landscape layout takes over.
+    Turn it upright again and the rotated stage returns.
+  - "Phone" means a touch screen whose short side is 600 px or less, so tablets are left as they are.
+- **Pages redraw to fit** after every change. Rotation, resize and the stage switching on or off all fire
+  `dgb:stagechange` / `resize`, and the viewer redraws at the new width. Pinch, + / − and the page number
+  keep working when rotated. The page number now measures positions inside the scroller, not on screen.
+- **Closing** (press and hold Close, or the phone's lock): `screen.orientation.unlock()`, `exitFullscreen()`
+  if active, rotation removed, back to the normal upright app. A press-and-hold close also ignores the one
+  leftover tap the phone sends when the finger lifts; before, that tap could land on the card underneath
+  and open the viewer again.
+- **Back gesture out of full screen** (`fullscreenchange`): landscape ends cleanly (orientation unlocked,
+  no rotation). The viewer stays open, upright, because leaving it still needs the owner.
+- **Never "leaving the app":** turning, full screen on/off and resizes call
+  `DGBAway.expect("screen")`, and `lock-guard.js` also listens for `fullscreenchange`, `resize`,
+  `orientationchange` and `screen.orientation` change itself. This flag is narrower than the file
+  picker's on purpose:
+  - it only excuses the brief *blur* some phones send during the change (no cover, no kick to start);
+  - really switching apps (the page becomes hidden) still returns to start, even right after a rotation.
+- **Desktop: no change** (no full screen, no rotation).
+
+**Honest limits:**
+- Android may show its own "Swipe down to exit full screen" hint.
+- Samsung Internet is Chromium-based and should behave like Chrome, but it wasn't tested on a real phone.
+  If it (or any browser, window mode or setting) refuses full screen or the lock, you get the CSS-rotated
+  stage instead.
+- If the phone's lock prompt (Device unlock) takes the page out of full screen while you're closing, the
+  viewer just goes upright.
+- On iPhone, scrolling inside the rotated stage follows the turned page, so swiping along the phone's long
+  side moves between documents. Safari's own bars can still appear at the edges.
+- Some browsers (in-app browsers, Firefox on Android) may do neither, which means the rotated stage.
+
+Test: `glovebox-tools/cdp-landscape.mjs` covers:
+- an Android phone where the lock works: full screen with `navigationUI: "hide"`, `lock("landscape")`,
+  pages redrawn wider, layout, pinch, Back out of full screen, Close unlocks, no false kick to start;
+- Android with both refused: the rotated stage;
+- iPhone:
+  - the rotated stage fills the screen;
+  - the tabs, Close and zoom are tappable;
+  - tab switching, zoom and pinch work, and the page number is right;
+  - really turning the phone works;
+  - Close restores the normal app;
+  - really leaving still returns to start;
+- desktop unchanged.
+
+It opens its own tab and closes it at the end. Once headless Chrome has really been in full screen, it
+stops sending emulated touches to that tab.
+
+## Device unlock (this phone's own lock)
 
 **On by default.** A passkey has to be made on the phone, so it can't simply be "on" from the start;
 instead it's part of first-time setup and pre-selected:
 
 1. **First-time setup** (`profile.html`, step 2, after name and age): "Protect your glove box".
-   *Use my fingerprint, face or PIN* (Recommended) is already selected, so one tap on **Set up Device
+   *Use this phone's lock* (Recommended) is already selected, so one tap on **Set up Device
    unlock** asks the phone. *Not now* turns the button into Continue.
    - **No fingerprint / face / PIN available** (no platform authenticator, or not https): that option is
      greyed out with the reason, *Not now* is selected, and the page says plainly that the app still
@@ -297,9 +365,12 @@ The answer is kept in `dgb_unlockAsked` (`done`, `declined`, `off` from the Sett
 `unavailable`), so nobody is asked twice; "unavailable" doesn't count, so the prompt can appear later on a
 phone/page that supports it. Once on, the lock screen button becomes **Unlock**.
 
-- Uses a **passkey** on the phone's built-in authenticator (WebAuthn:
-  `authenticatorAttachment: "platform"`, `userVerification: "required"`, `residentKey: "preferred"`).
-  The app never sees a face, fingerprint or PIN.
+- Uses a **key made on this phone** by its built-in authenticator (WebAuthn, v17:
+  `authenticatorAttachment: "platform"`, `residentKey: "discouraged"`, `requireResidentKey: false`,
+  `userVerification: "required"`, `hints: ["client-device"]`). Unlocking asks for that one key by id
+  (`allowCredentials` with `transports: ["internal"]`). The app never sees a pattern, PIN, fingerprint or face.
+  Wording in setup and Settings: "Uses this phone's own lock (pattern, PIN, fingerprint or face). The key never
+  leaves this phone." (See "Device unlock v17" below.)
 - **Key-level lock (PRF):** if the passkey supports the WebAuthn PRF extension, its secret (released only after
   verification) is turned into a key (HKDF) that wraps the vault's data key (AES-GCM). At rest only the wrapped
   key is stored, so the documents can't be decrypted until you unlock. While unlocked, a non-extractable copy of
@@ -323,6 +394,81 @@ phone/page that supports it. Once on, the lock screen button becomes **Unlock**.
   browsers fall back to the app gate. iOS home-screen apps (standalone PWAs) may keep their session when
   switched away, so the 5-minute background lock still applies, and iOS may clear the site's storage if the
   app isn't used for a long time.
+
+## Device unlock v17: a key bound to this phone
+
+**Why:** v16 made a *discoverable passkey* (`residentKey: "preferred"`). On Android, Chrome hands those to
+Credential Manager, so people saw Google Password Manager / Samsung Pass screens, and the passkey could be
+synced to their account. That felt like a password manager, not the phone's lock.
+
+**What changed (Chrome on Android, from what Chromium's code and Google's docs show):**
+- A **non-discoverable** key (`residentKey: "discouraged"`) is made by Google Play Services' own FIDO
+  authenticator on the phone, not by a password manager, and Google says such keys stay on the device (not
+  synced). On Android 14+ Chrome sends these requests straight to Play Services, skipping the provider picker.
+- Unlock passes the saved key id in `allowCredentials`, so Chrome goes straight to that key on this phone.
+- `hints: ["client-device"]` (Chrome 128+) also says "use this phone, not a security key or another phone".
+  Older browsers ignore it.
+- The app also asks for `credProps` and saves `v: 2`, `discoverable` and `synced` (the backup-eligible flag)
+  with the key.
+
+**The balance chosen (PRF):** the app still asks for the PRF extension. Chrome passes it to Play Services, but
+whether the on-device store returns a PRF secret isn't documented. So:
+- If it comes back, the documents are locked with a key from the phone's lock (`prf` mode).
+- If not, setup still succeeds as the app gate (`gate`), with no error, and Settings says which one you have.
+Keeping the key on this phone matters more than PRF here, so a missing PRF never blocks setup.
+
+**iPhone / iPad:** Safari keeps platform keys in iCloud Keychain whatever the options say, so the key syncs
+with your Apple account. Device unlock works as before, and the wording there says so honestly ("Apple keeps
+the key in your iCloud Keychain"). No update is offered there, because it would change nothing.
+
+**Moving older setups over (migration):**
+- Anyone with Device unlock from before v17 (no `v: 2`), not on Apple, gets a **quiet, one-time card** on
+  the dashboard: "Update Device unlock to use this phone's lock", **Update** / **Not now**. It sits above the
+  tab bar with no dimmed page and doesn't take focus. The answer is kept in `dgb_unlockUpgradeAsked`.
+- Settings shows **Update to this phone's lock** for as long as the old key is in use.
+- **Nobody is locked out:**
+  1. Update runs while the app is already unlocked.
+  2. It makes the new key first.
+  3. Then it re-wraps the vault key in one IndexedDB transaction:
+     - new PRF key: `enablePrfKey` from the current session key;
+     - no PRF: back to the phone's app key with `disablePrfKey`.
+  4. Only then does it save the new config.
+  If anything fails or is cancelled, the old config and old key still work ("Device unlock still works as
+  before"). The documents themselves are never re-encrypted, only the key that wraps them.
+- Afterwards the app asks the browser to forget the old passkey
+  (`PublicKeyCredential.signalUnknownCredential`, Chrome 132+, best effort). If the provider ignores it, the
+  old entry may stay in Google Password Manager / Samsung Pass, where you can delete it. It no longer opens
+  anything.
+
+**Honest limits (what Android may still show):**
+- Android may still show a Google Play Services sheet ("Verify it's you" / "Use your screen lock") around
+  the fingerprint or pattern prompt. That's the system's own screen-lock check, not a password manager, but
+  the web can't style or remove it.
+- Samsung Internet and other browsers may still route to Samsung Pass or another provider. Chrome is the
+  tested path.
+- Some phones won't give PRF on this key, so you get the app gate (still the phone's lock, but the documents
+  stay encrypted with the app key).
+
+**Can a web app use the phone's real unlock directly?** No. HTML, JavaScript and jQuery can't call Android's
+BiometricPrompt or the iOS LocalAuthentication API. A web page only reaches the phone's lock through
+WebAuthn (passkeys), which is what this uses. A key bound to the device is the closest a web app can get.
+**Future option, a native wrapper:**
+- Wrap the same HTML/CSS/jQuery app with **Capacitor**, which turns it into a real Android/iOS app.
+- Add a biometric plugin (BiometricPrompt / LocalAuthentication). The phone's own fingerprint, face, PIN or
+  pattern sheet then appears, with no passkey screens.
+- Keep the vault key in the Android Keystore / iOS Keychain, unlocked by that prompt.
+- Cost: store accounts, app reviews and separate builds.
+
+Tests: `glovebox-tools/cdp-setup.mjs` checks the exact `create()` / `get()` options (through
+`webauthn-recorder.js`) and that the virtual authenticator holds a non-resident key.
+`cdp-upgrade.mjs --prf` / `--no-prf` covers:
+- an older discoverable setup with a saved document gets the quiet card;
+- Update: a new non-resident v2 key, documents still open, unlock asks only for the new key;
+- a cancelled update keeps the old key working;
+- Not now is one-time;
+- no card on an iPhone, and the iCloud note;
+- the Settings button;
+- PRF missing on the new key falls back to the app gate without losing documents.
 
 ## Leaving the app (return to start)
 

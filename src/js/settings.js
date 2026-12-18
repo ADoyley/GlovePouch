@@ -382,10 +382,13 @@
     var on = !!(cfg && cfg.enabled);
     $unlock.prop("checked", on);
     $("#lockNowBtn").prop("hidden", !on);
+    $("#setUnlockKeyNote").text(window.DGBLock ? window.DGBLock.keyNote() : "");
+    var oldKind = on && window.DGBLock.needsUpgrade();
+    $("#upgradeUnlockBtn").prop("hidden", !oldKind);
     if (on && cfg.mode === "prf") {
-      $unlockStatus.text("On. Your documents are locked with a key from your phone's lock, so they can't be decrypted until you unlock. Locks after 5 minutes away.");
+      $unlockStatus.text("On. Your documents are locked with a key from this phone's lock, so they can't be decrypted until you unlock. Locks after 5 minutes away.");
     } else if (on) {
-      $unlockStatus.text("On, as an app lock. This phone can't give the app a key, so the lock stops the app opening without your face, fingerprint or PIN, but the documents stay encrypted with this phone's app key (not your lock). Locks after 5 minutes away.");
+      $unlockStatus.text("On, as an app lock. This phone can't give the app a key, so the lock stops the app opening without this phone's lock, but the documents stay encrypted with this phone's app key (not your lock). Locks after 5 minutes away.");
     } else if (!unlockAvailable) {
       $unlock.prop("disabled", true);
       $unlockStatus.text("Not available here. It needs a phone with a screen lock, and the app opened over https. The app still covers your documents and goes back to the start screen when you leave it.");
@@ -420,6 +423,22 @@
       $unlock.prop("disabled", false);
       describeUnlock();
       $unlockStatus.text(window.DGBLock.friendly(error) + " " + $unlockStatus.text());
+    });
+  });
+
+  // Older Device unlock (synced passkey) -> a key on this phone, keeping the documents.
+  $("#upgradeUnlockBtn").on("click", function () {
+    var $btn = $(this).prop("disabled", true);
+    $unlockStatus.text("Follow your phone's prompt\u2026");
+    window.DGBLock.upgrade().then(function () {
+      dgbSet("unlockUpgradeAsked", "done");
+      $btn.prop("disabled", false);
+      describeUnlock();
+      $unlockStatus.text("Updated. " + $unlockStatus.text());
+    }, function (error) {
+      $btn.prop("disabled", false);
+      describeUnlock();
+      $unlockStatus.text("Not updated: " + window.DGBLock.friendly(error) + " Device unlock still works as before.");
     });
   });
 

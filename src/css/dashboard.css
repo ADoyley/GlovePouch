@@ -738,3 +738,21 @@
 .unlock-prompt__later:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
 @keyframes promptIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .unlock-prompt__sheet { animation: none; } }
+
+/* Quiet variant (v17 "Update Device unlock"): a card at the bottom, the page
+   stays usable behind it. */
+.unlock-prompt--quiet {
+  align-items: flex-end;
+  pointer-events: none;
+  padding-bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
+}
+.unlock-prompt--quiet .unlock-prompt__backdrop { display: none; }
+.unlock-prompt--quiet .unlock-prompt__sheet { pointer-events: auto; padding: 16px 18px 14px; }
+.unlock-prompt--quiet .unlock-prompt__icon { width: 30px; height: 30px; }
+.unlock-prompt--quiet h2 { font-size: 0.95rem; text-transform: none; letter-spacing: 0.02em; }
+.unlock-prompt--quiet p { font-size: 0.8rem; }
+.unlock-prompt--quiet .unlock-prompt__actions { flex-direction: row; }
+.unlock-prompt--quiet .unlock-prompt__actions > * { flex: 1; min-height: 44px; }
+/* Phone sideways (rail) and desktop (top bar): nothing at the bottom to clear */
+html[data-layout="landscape"] .unlock-prompt--quiet,
+html[data-layout="desktop"] .unlock-prompt--quiet { padding-bottom: 16px; }

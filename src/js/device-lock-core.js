@@ -100,61 +100,134 @@ window.DGBLockCore = (function () {
   }
 
   // ---------- setup ----------
-  // Creates the passkey and (if the phone supports PRF) locks the vault key with it.
-  // Returns the saved config: { mode: "prf" | "gate", ... }.
-  async function setup() {
+  // Version 2 (v17): a key that stays on THIS phone. Android's own screen lock
+  // (pattern, PIN, fingerprint or face) protects it, instead of a synced
+  // passkey in Google Password Manager or Samsung Pass.
+  //  - residentKey "discouraged" = a non-discoverable credential. Chrome on
+  //    Android sends these to the phone's built-in (Play Services) FIDO
+  //    store, which shows the system screen-lock prompt and never syncs, not
+  //    the passkey provider picker. We keep its id and always ask for it by
+  //    id (allowCredentials) when unlocking.
+  //  - hints ["client-device"] (Chrome 128+) also says "this device, please".
+  //  - PRF: asked for as before. If this phone's store gives the app a secret,
+  //    the vault key is locked with it ("prf"); if not, Device unlock still
+  //    works as the app lock ("gate"), as before.
+  // iPhone/iPad: Safari always keeps platform passkeys in iCloud Keychain, so
+  // there it can still sync to the owner's other Apple devices.
+  var CRED_VERSION = 2;
+
+  function creationOptions(challenge, prfSalt) {
+    return {
+      rp: { name: "Digital Glove Box" },            // id defaults to this site
+      user: { id: random(16), name: "glovebox-owner", displayName: "Glove box owner" },
+      challenge: challenge,
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: {
+        authenticatorAttachment: "platform",
+        residentKey: "discouraged",
+        requireResidentKey: false,
+        userVerification: "required"
+      },
+      hints: ["client-device"],
+      attestation: "none",
+      timeout: 60000,
+      extensions: { prf: { eval: { first: prfSalt } }, credProps: true }
+    };
+  }
+
+  // Makes the new key on this phone and finds out whether it can give the
+  // app a PRF secret. Nothing is saved yet. Returns { cfg, secret }.
+  async function createKey() {
     if (!(await available())) {
       throw new Error("This phone or browser can't use its lock here (needs a screen lock and https).");
     }
     var challenge = random(32);
     var prfSalt = random(32);
-    var credential = await navigator.credentials.create({
-      publicKey: {
-        rp: { name: "Digital Glove Box" },            // id defaults to this site
-        user: { id: random(16), name: "glovebox-owner", displayName: "Glove box owner" },
-        challenge: challenge,
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
-        attestation: "none",
-        timeout: 60000,
-        extensions: { prf: { eval: { first: prfSalt } } }
-      }
-    });
+    var credential = await navigator.credentials.create({ publicKey: creationOptions(challenge, prfSalt) });
     var response = credential.response;
     var clientData = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
     if (clientData.type !== "webauthn.create" || clientData.challenge !== b64u(challenge) ||
         clientData.origin !== window.location.origin) {
       throw new Error("The phone's answer didn't match the request.");
     }
+    var authData = new Uint8Array(response.getAuthenticatorData ? response.getAuthenticatorData() : new ArrayBuffer(37));
+    var flags = authData[32] || 0;
+    var ext = credential.getClientExtensionResults ? credential.getClientExtensionResults() : {};
     var cfg = {
       enabled: true,
       mode: "gate",
+      v: CRED_VERSION,
       credId: b64u(credential.rawId),
       publicKey: b64u(response.getPublicKey()),
       alg: response.getPublicKeyAlgorithm(),
       prfSalt: b64u(prfSalt),
+      // What the phone reported (for Settings and support; nothing secret):
+      discoverable: ext.credProps && typeof ext.credProps.rk === "boolean" ? ext.credProps.rk : null,
+      synced: !!(flags & 0x08),        // "backup eligible": the key can sync (e.g. iCloud Keychain)
       createdAt: new Date().toISOString()
     };
-    var ext = credential.getClientExtensionResults ? credential.getClientExtensionResults() : {};
-    var prfOn = !!(ext.prf && ext.prf.enabled);
-    if (prfOn) {
-      var secret = ext.prf.results && ext.prf.results.first;
-      if (!secret) {
-        // Most phones only give the PRF secret when signing in, so ask once more.
-        secret = (await assert(cfg)).prf;
+    var secret = ext.prf && ext.prf.results ? ext.prf.results.first : null;
+    // PRF "enabled" true, or not reported at all (some phones only answer when
+    // signing in): ask once to find out. Reported false: it's an app lock.
+    if (!secret && !(ext.prf && ext.prf.enabled === false)) {
+      try { secret = (await assert(cfg)).prf; } catch (e) {
+        if (ext.prf && ext.prf.enabled) { throw e; }   // a real failure, not just "no PRF"
+        secret = null;
       }
-      if (!secret) {
-        throw new Error("The phone didn't give the app its key. Try again.");
-      }
-      await window.DGBStore.enablePrfKey(secret);
-      cfg.mode = "prf";
     }
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
-    startSession();
-    return cfg;
+    return { cfg: cfg, secret: secret || null };
   }
 
-  // One verification with the saved passkey. Returns { prf } (secret or null).
+  // Creates the key and (if the phone gives a PRF secret) locks the vault key
+  // with it. Returns the saved config: { mode: "prf" | "gate", ... }.
+  async function setup() {
+    var made = await createKey();
+    if (made.secret) {
+      await window.DGBStore.enablePrfKey(made.secret);
+      made.cfg.mode = "prf";
+    }
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(made.cfg));
+    startSession();
+    return made.cfg;
+  }
+
+  // ---------- update an older (synced passkey) Device unlock ----------
+  // For people who set it up before v17. The app must be unlocked (it is, on
+  // the dashboard or in Settings), so the vault key is in this session.
+  // Order matters, so nobody is locked out:
+  //  1. make the new key on this phone (the old setup is untouched so far);
+  //  2. re-wrap the vault key with the new secret, or move it back to the
+  //     phone's app key if the new one has no PRF (one database transaction:
+  //     all or nothing);
+  //  3. only then save the new settings.
+  // If 1 or 2 fails (cancelled, no key), the old setup keeps working.
+  async function upgrade() {
+    var old = config();
+    if (!old || !old.enabled) { throw new Error("Device unlock isn't on."); }
+    var made = await createKey();
+    if (made.secret) {
+      await window.DGBStore.enablePrfKey(made.secret);
+      made.cfg.mode = "prf";
+    } else if (old.mode === "prf") {
+      await window.DGBStore.disablePrfKey();
+    }
+    made.cfg.upgradedFrom = { credId: old.credId, at: new Date().toISOString() };
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(made.cfg));
+    startSession();
+    // Tell the old passkey provider (Google Password Manager, etc.) that the
+    // old passkey isn't used any more, so it can tidy it away (Chrome 132+;
+    // other browsers ignore this, and the person can delete it themselves).
+    try {
+      if (window.PublicKeyCredential && PublicKeyCredential.signalUnknownCredential && old.credId) {
+        PublicKeyCredential.signalUnknownCredential({ rpId: window.location.hostname, credentialId: old.credId }).catch(function () {});
+      }
+    } catch (e) { /* not supported */ }
+    return made.cfg;
+  }
+
+  // One verification with the saved key, asked for BY ID with transport
+  // "internal" (so Android uses this phone's own store and screen lock).
+  // Returns { prf } (secret or null).
   async function assert(cfg) {
     var challenge = random(32);
     var options = {
@@ -213,5 +286,6 @@ window.DGBLockCore = (function () {
     // settings can delete it. It can't open anything any more.
   }
 
-  return { setup: setup, unlock: unlock, verify: verify, disable: disable };
+  return { setup: setup, upgrade: upgrade, unlock: unlock, verify: verify, disable: disable,
+    creationOptions: creationOptions, CRED_VERSION: CRED_VERSION };
 })();

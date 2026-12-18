@@ -13,7 +13,10 @@
  *  - the rest of the app is locked away while it's open (no nav bar, no
  *    settings, Back does nothing). Leaving needs the owner: the phone's lock
  *    if Device unlock is on, otherwise press-and-hold Close;
- *  - keeps the screen awake while open (where the browser allows it).
+ *  - keeps the screen awake while open (where the browser allows it);
+ *  - on phones it opens sideways and full screen (landscape.js): a real
+ *    orientation lock on Android, or a CSS-rotated stage on iPhone. Pages are
+ *    redrawn to fit whenever the stage changes size ("dgb:stagechange").
  *
  * Usage: DGBViewer.open({ start: "fitness", tabs: [ { id, label, title,
  *          kind: "real" | "missing" | "soon", detailsHtml } ] })
@@ -277,9 +280,11 @@ window.DGBViewer = (function () {
     var label = p.panel.querySelector(".hv__pageno");
     var pages = p.pages.querySelectorAll(".hv__slot, img.hv__page");
     if (pages.length < 2) { label.textContent = pages.length ? "1 page" : ""; return; }
-    var top = p.scroller.getBoundingClientRect().top + p.scroller.clientHeight / 3;
+    // Positions inside the scroller (not on screen), so this also works
+    // when the viewer is turned sideways with CSS.
+    var top = p.scroller.scrollTop + p.scroller.clientHeight / 3;
     var current = 1;
-    pages.forEach(function (c, i) { if (c.getBoundingClientRect().top <= top) { current = i + 1; } });
+    pages.forEach(function (c, i) { if (c.offsetTop <= top) { current = i + 1; } });
     label.textContent = "Page " + current + " of " + pages.length;
   }
 
@@ -378,6 +383,19 @@ window.DGBViewer = (function () {
     }
   }
 
+  // The hold closes the viewer while the finger is still down; when it lifts,
+  // the phone sends a "click" to whatever is now under it (a dashboard card),
+  // which would open the viewer again. Ignore that one leftover click.
+  function swallowNextClick() {
+    function swallow(e) {
+      e.stopPropagation();
+      e.preventDefault();
+      document.removeEventListener("click", swallow, true);
+    }
+    document.addEventListener("click", swallow, true);
+    setTimeout(function () { document.removeEventListener("click", swallow, true); }, 800);
+  }
+
   function setupClose(btn) {
     var timer = null;
     function start(e) {
@@ -385,7 +403,7 @@ window.DGBViewer = (function () {
       if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") { return; }
       if (e.type === "keydown") { e.preventDefault(); }
       btn.classList.add("is-holding");
-      timer = setTimeout(function () { timer = null; close(); }, HOLD_MS);
+      timer = setTimeout(function () { timer = null; swallowNextClick(); close(); }, HOLD_MS);
     }
     function cancel() {
       btn.classList.remove("is-holding");
@@ -480,6 +498,9 @@ window.DGBViewer = (function () {
     if (lockOn()) { window.DGBLock.preload(); }
     window.addEventListener("resize", onResize);
     document.addEventListener("dgb:layoutchange", onResize);
+    document.addEventListener("dgb:stagechange", onResize);
+    // Phones: sideways + full screen (or the rotated stage on iPhone).
+    if (window.DGBLandscape) { window.DGBLandscape.attach(root); }
     wake();
 
     var startIndex = Math.max(0, opts.tabs.findIndex(function (t) { return t.id === opts.start; }));
@@ -510,7 +531,10 @@ window.DGBViewer = (function () {
     document.removeEventListener("visibilitychange", onVisible);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("dgb:layoutchange", onResize);
+    document.removeEventListener("dgb:stagechange", onResize);
     clearTimeout(resizeTimer);
+    // Back to the normal upright app: unlock, leave full screen, unrotate.
+    if (window.DGBLandscape) { window.DGBLandscape.exit(); }
     s.root.remove();
     document.body.classList.remove("hv-open");
     document.querySelectorAll("[data-hv-inert]").forEach(function (el) { el.removeAttribute("inert"); el.removeAttribute("data-hv-inert"); });

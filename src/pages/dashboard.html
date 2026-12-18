@@ -40,6 +40,7 @@
   <script src="../js/secure-store.js" defer></script>
   <script src="../js/loader.js" defer></script>
   <script src="../js/device-lock.js" defer></script>
+  <script src="../js/landscape.js" defer></script>
   <script src="../js/dashboard.js" defer></script>
   <!-- Navigation bar (built by navbar.js) -->
   <script src="../js/navbar.js" defer></script>
@@ -125,7 +126,7 @@
     <div class="unlock-prompt__sheet">
       <svg class="unlock-prompt__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg>
       <h2 id="unlockPromptTitle">Protect your glove box</h2>
-      <p id="unlockPromptText">Device unlock is now on by default. Use your phone's fingerprint, face or PIN so only you can open your documents. It locks itself after 5 minutes away.</p>
+      <p id="unlockPromptText">Device unlock is now on by default. It uses this phone's own lock (pattern, PIN, fingerprint or face), so only you can open your documents. The key never leaves this phone, and it locks itself after 5 minutes away.</p>
       <p class="unlock-prompt__msg" id="unlockPromptMsg" aria-live="polite"></p>
       <div class="unlock-prompt__actions">
         <button type="button" class="unlock-prompt__on" id="unlockPromptOn">Turn on Device unlock</button>
@@ -292,11 +293,13 @@
             <div class="set-row">
               <label class="set-row__label" for="setDeviceUnlock">
                 Device unlock <span class="set-tag">Recommended</span>
-                <span class="set-row__desc">Only your face, fingerprint or phone PIN opens the app. Leaving the app always covers your documents and goes back to the start screen.</span>
+                <span class="set-row__desc"><span id="setUnlockKeyNote">Uses this phone's own lock (pattern, PIN, fingerprint or face). The key never leaves this phone.</span> Leaving the app always covers your documents and goes back to the start screen.</span>
               </label>
               <input type="checkbox" class="switch" id="setDeviceUnlock" role="switch" aria-describedby="deviceUnlockStatus">
             </div>
             <p class="set-help" id="deviceUnlockStatus" aria-live="polite"></p>
+            <!-- Set up before v17 (a synced passkey)? Move it to this phone's own lock. -->
+            <button type="button" class="set-btn" id="upgradeUnlockBtn" hidden>Update to this phone's lock</button>
             <button type="button" class="set-btn set-btn--ghost" id="lockNowBtn" hidden>Lock now</button>
 
             </div>
@@ -318,7 +321,7 @@
             </div>
             <div class="fold">
             <p>Your documents are saved encrypted on this phone (in the browser's storage), so they can't be read or quietly changed by browsing the phone's files.</p>
-            <p><strong>Device unlock</strong> is on by default: you set it up when you first start, so the app only opens with your face, fingerprint or phone PIN, and locks after 5 minutes away. On phones that support it, the documents can't even be decrypted until you unlock; on others it works as an app lock (App settings tells you which). You can turn it off in App settings, but then anyone who can open the app on your phone can view your documents. Leaving the app always covers your documents and goes back to the start screen. If you lose access, the only way back in is to reset the glove box, which deletes everything.</p>
+            <p><strong>Device unlock</strong> is on by default: you set it up when you first start, so the app only opens with this phone's own lock (pattern, PIN, fingerprint or face), and locks after 5 minutes away. On Android the key is made on this phone and never leaves it (on iPhone and iPad, Apple keeps it in your iCloud Keychain). On phones that support it, the documents can't even be decrypted until you unlock; on others it works as an app lock (App settings tells you which). You can turn it off in App settings, but then anyone who can open the app on your phone can view your documents. Leaving the app always covers your documents and goes back to the start screen. If you lose access, the only way back in is to reset the glove box, which deletes everything.</p>
             </div>
             <div class="fold">
             <p class="set-disclaimer">It organises copies only. It does not replace the official documents issued to you, and it is not affiliated with the Government of Jamaica, the Island Traffic Authority, Tax Administration Jamaica, or the Jamaica Constabulary Force.</p>

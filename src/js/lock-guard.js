@@ -28,6 +28,8 @@
  *  - Things that are part of normal use don't count: the file picker or
  *    camera, links that open the official site, the share sheet and the
  *    face/fingerprint prompt. Those call DGBAway.expect() first.
+ *    Turning the screen / full screen (the landscape viewer, v18) use the
+ *    narrower DGBAway.expect("screen"): never treated as leaving.
  *  - The police hand-over viewer always returns to start, so the document
  *    is never left on screen.
  *  - First-time setup: until a document is saved there's nothing private on
@@ -108,6 +110,8 @@
   var awayExcused = false;    // this away was started by an expected interruption
   var expectUntil = 0;        // an expected interruption may start until this time
   var expectWhy = "";
+  var screenUntil = 0;        // a screen change (rotate, full screen, resize) just happened
+  var awayKind = "";          // "blur" or "hidden": how the current away started
   var leaving = false;        // already on the way to the start screen
   var navigatedAway = false;  // the last hide was a move to another page
 
@@ -138,13 +142,30 @@
   // within `ms` is excused; DGBAway.done() ends the window early.
   // An excused away still goes back to start if it lasts longer than
   // AUTO_LOCK_MS (5 minutes), and the Device unlock timer still applies.
+  //
+  // DGBAway.expect("screen") is the narrow kind, for turning the screen
+  // (orientation lock, the rotated viewer), full screen on/off and resizes.
+  // Those never hide the app, but some phones blur the page for a moment,
+  // which would put the cover on. So a "screen" change only excuses that
+  // blur; a real hide (switching apps) still counts as leaving.
   function expect(why, ms) {
+    if (why === "screen") { screenChange(ms); return; }
     expectUntil = Date.now() + (ms || 5000);
     expectWhy = why || "expected";
   }
   function done() {
     expectUntil = 0;
     expectWhy = "";
+  }
+  function screenChange(ms) {
+    screenUntil = Math.max(screenUntil, Date.now() + (ms || 1500));
+    // A blur caused by the change itself: not leaving, take the cover off.
+    if (awayStart && awayKind === "blur" && document.visibilityState === "visible") {
+      awayStart = 0;
+      awayExcused = false;
+      awayKind = "";
+      uncover();
+    }
   }
 
   // ----- The privacy cover (navy + pouch logo) -----
@@ -192,14 +213,17 @@
   // ----- Going away -----
   function away(kind) {
     if (leaving) { return; }
+    if (kind === "blur" && Date.now() <= screenUntil) { return; } // turning / full screen
     if (!awayStart) {
       awayStart = Date.now();
       awayExcused = awayStart <= expectUntil;
+      awayKind = kind;
     } else if (kind === "hidden" && !awayExcused && awayStart <= expectUntil) {
       awayExcused = true;
     }
     if (kind === "blur" && awayExcused) { return; }   // e.g. passkey sheet: no cover
     if (kind === "hidden") {
+      awayKind = "hidden";
       // Remember it across a reload: Android may discard a background page
       // and load it again when you come back.
       try { sessionStorage.setItem(LEFT_KEY, JSON.stringify({ t: awayStart, page: location.pathname, ok: awayExcused })); } catch (e) { /* full */ }
@@ -218,6 +242,7 @@
     var excused = awayExcused && gone < AUTO_LOCK_MS;
     awayStart = 0;
     awayExcused = false;
+    awayKind = "";
     sessionStorage.removeItem(LEFT_KEY);
     if (!excused && gone >= MIN_AWAY_MS && shouldReturn()) {
       goToStart();
@@ -324,6 +349,17 @@
       expect("share", 60000);
       return nativeShare(data).finally(done);
     };
+  }
+
+  // Turning the phone, full screen on/off (including the Back gesture that
+  // leaves full screen) and resizes are screen changes, never "leaving".
+  function onScreen() { screenChange(1500); }
+  document.addEventListener("fullscreenchange", onScreen);
+  document.addEventListener("webkitfullscreenchange", onScreen);
+  window.addEventListener("resize", onScreen);
+  window.addEventListener("orientationchange", onScreen);
+  if (window.screen && screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener("change", onScreen);
   }
 
   window.DGBAway = { expect: expect, done: done, MIN_AWAY_MS: MIN_AWAY_MS };

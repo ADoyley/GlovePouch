@@ -173,6 +173,7 @@ body.hv-open .drawer { display: none !important; }
 }
 
 .hv__scroll {
+  position: relative;          /* page positions are measured inside it (page number) */
   flex: 1;
   overflow: auto;
   padding: 0 8px 12px;
@@ -277,6 +278,52 @@ body.hv-open .drawer { display: none !important; }
 .hv__tool--details { font-size: 0.85rem; }
 .hv__tool:disabled { opacity: 0.4; cursor: default; }
 .hv__zoom { min-width: 48px; text-align: center; font-size: 0.85rem; color: #4b5563; }
+
+/* ---------- Turned sideways with CSS (v18, see landscape.js) ----------
+   iPhone/iPad Safari can't lock the screen to landscape, so while a phone is
+   held upright the whole viewer is turned 90 degrees: it is as wide as the
+   screen is tall, and as tall as the screen is wide. (Turn the phone left,
+   with the top of the phone to the left, to read it.)
+   Inside, it uses the same layout as a phone held sideways (layout.css):
+   Close at the top, the document tabs along the long bottom edge, zoom and
+   Details in a slim column on the thumb side. */
+.hv.hv--rotated {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 100vh;                     /* older browsers */
+  width: 100dvh;                    /* the real visible height (Safari's bars) */
+  height: 100vw;
+  transform-origin: top left;
+  transform: rotate(90deg) translateY(-100%);
+  /* The phone's notch / home bar are now on different sides of the stage:
+     stage top = phone's right edge, stage right = phone's bottom,
+     stage bottom = phone's left, stage left = phone's top. */
+  padding: env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar tools" "track tools" "switch tools";
+}
+.hv--rotated .hv__bar { grid-area: bar; padding-top: 4px; padding-bottom: 4px; }
+.hv--rotated .hv__track { grid-area: track; min-height: 0; }
+.hv--rotated .hv__switch { grid-area: switch; padding-bottom: 4px; }
+.hv--rotated .hv__tools {
+  grid-area: tools;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-top: 0;
+  border-left: 1px solid #e3e6ee;
+}
+.hv--rotated .hv__tools .hv__tool { width: 64px; }
+html[data-nav-side="left"] .hv.hv--rotated {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "tools bar" "tools track" "tools switch";
+}
+html[data-nav-side="left"] .hv--rotated .hv__tools { border-left: 0; border-right: 1px solid #e3e6ee; }
+.hv--rotated .hv__scroll { padding: 0 max(8px, calc((100% - 760px) / 2)) 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .hv__close.is-holding .hv__hold { transition: none; transform: scaleX(1); opacity: 0.6; }
