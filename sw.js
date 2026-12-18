@@ -13,7 +13,7 @@
       This cache keeps its name across app updates (the files have their
       version in their path), so updating the app doesn't re-download them.
 */
-var CACHE_NAME = "dgb-shell-v16"; // bump this whenever the file list changes
+var CACHE_NAME = "dgb-shell-v18"; // bump this whenever the file list changes
 var RUNTIME_CACHE = "dgb-runtime-v1";
 var SHELL_FILES = [
   "./index.html",
@@ -53,6 +53,7 @@ var SHELL_FILES = [
   "./src/js/device-lock-core.js",
   "./src/js/lock-screen.js",
   "./src/js/doc-viewer.js",
+  "./src/js/landscape.js",
   "./src/css/doc-viewer.css",
   "./src/js/layout.js",
   "./src/css/layout.css",

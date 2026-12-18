@@ -1,6 +1,12 @@
 /*
  * Device unlock: open the glove box with the phone's own lock
- * (Face ID / face unlock, fingerprint, or the phone's PIN/pattern).
+ * (pattern, PIN, fingerprint or face).
+ *
+ * Since v17 the key is made "on this phone only" (a non-discoverable WebAuthn
+ * credential; see device-lock-core.js), so Android shows its own screen-lock
+ * prompt instead of a passkey manager (Google Password Manager, Samsung
+ * Pass). A web page can't call Android's fingerprint dialog (BiometricPrompt)
+ * directly; WebAuthn is the web's way to reach the phone's lock.
  *
  * It uses WebAuthn passkeys with the phone's built-in ("platform")
  * authenticator. We never see a face, fingerprint or PIN: the phone checks
@@ -86,8 +92,39 @@ window.DGBLock = (function () {
     });
   }
 
-  // Creates the passkey; returns the saved config { mode: "prf" | "gate", ... }.
+  // Creates the key on this phone; returns the saved config { mode: "prf" | "gate", ... }.
   function setup() { return prompt("setup"); }
+  // Moves an older Device unlock (a synced passkey, before v17) to a key that
+  // stays on this phone, keeping the documents (see device-lock-core.js).
+  function upgrade() { return prompt("upgrade"); }
+
+  // Set up before v17 (a passkey in Google Password Manager / Samsung Pass)?
+  // Not offered on iPhone/iPad/Mac: Safari keeps platform keys in iCloud
+  // Keychain either way, so an update would change nothing there.
+  function isApple() {
+    var ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && !/Android/.test(ua));
+  }
+  function needsUpgrade() {
+    var c = config();
+    return !!(c && c.enabled && !(c.v >= 2) && !isApple());
+  }
+
+  // The honest line about where the key lives, for setup and Settings.
+  function keyNote() {
+    var c = config();
+    var LOCK = "Uses this phone's own lock (pattern, PIN, fingerprint or face).";
+    if (isApple()) {
+      return "Uses this phone's own lock (passcode, Touch ID or Face ID). On iPhone and iPad, Apple keeps the key in your iCloud Keychain.";
+    }
+    if (c && c.enabled && !(c.v >= 2)) {   // set up before v17
+      return LOCK + " It was set up as a saved passkey, which your password manager may copy to your account. Update it to keep the key on this phone.";
+    }
+    if (c && c.synced) {                   // the browser said it backs this key up
+      return LOCK + " This browser may back the key up to your account.";
+    }
+    return LOCK + " The key never leaves this phone.";
+  }
   // Asks the phone's lock, then opens the glove box for this visit.
   function unlock() { return prompt("unlock"); }
   // Just "is the owner here?" (e.g. to leave the hand-over viewer).
@@ -120,6 +157,10 @@ window.DGBLock = (function () {
     config: config,
     isEnabled: isEnabled,
     setup: setup,
+    upgrade: upgrade,
+    needsUpgrade: needsUpgrade,
+    keyNote: keyNote,
+    isApple: isApple,
     unlock: unlock,
     verify: verify,
     disable: disable,

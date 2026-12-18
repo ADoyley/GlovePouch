@@ -701,8 +701,31 @@ $(function () {
     $prompt.attr("hidden", "hidden");
     $(document).off("keydown.unlockPrompt");
   }
+  // v17: quiet one-time "update" for Device unlock set up before v17 (a synced
+  // passkey in Google Password Manager / Samsung Pass) -> a key on this phone.
+  var upgradeMode = false;
+  var UPGRADE_KEY = PREFIX + "unlockUpgradeAsked";
+  function maybeOfferUpgrade() {
+    if (!window.DGBLock || !window.DGBLock.needsUpgrade() || localStorage.getItem(UPGRADE_KEY)) { return; }
+    window.DGBLock.available().then(function (ok) {
+      if (!ok || document.body.classList.contains("hv-open")) { return; }
+      upgradeMode = true;
+      window.DGBLock.preload();
+      $("#unlockPromptTitle").text("Update Device unlock to use this phone's lock");
+      $("#unlockPromptText").text("Device unlock can now use this phone's own lock (pattern, PIN, fingerprint or face) instead of a saved passkey. The key never leaves this phone. Your documents stay as they are.");
+      $("#unlockPromptOn").text("Update");
+      // Quiet: a card at the bottom, no dimmed page, doesn't take the focus.
+      $prompt.addClass("unlock-prompt--quiet").attr({ role: "region", "aria-modal": null, "aria-label": "Update Device unlock" })
+        .removeAttr("aria-modal").removeAttr("hidden");
+      $(document).on("keydown.unlockPrompt", function (event) {
+        if (event.key === "Escape" && !promptBusy) { $("#unlockPromptLater").trigger("click"); }
+      });
+    });
+  }
+
   function maybeAskForUnlock() {
-    if (!window.DGBLock || window.DGBLock.isEnabled() || ANSWERED[localStorage.getItem(PREFIX + "unlockAsked")]) { return; }
+    if (window.DGBLock && window.DGBLock.isEnabled()) { maybeOfferUpgrade(); return; }
+    if (!window.DGBLock || ANSWERED[localStorage.getItem(PREFIX + "unlockAsked")]) { return; }
     window.DGBLock.available().then(function (ok) {
       if (!ok || document.body.classList.contains("hv-open") || window.DGBLock.isEnabled()) { return; }
       window.DGBLock.preload(); // so the phone's prompt appears right after the tap
@@ -725,6 +748,17 @@ $(function () {
     promptBusy = true;
     var $btn = $(this).prop("disabled", true);
     $("#unlockPromptMsg").text("Follow your phone's prompt\u2026");
+    if (upgradeMode) {
+      window.DGBLock.upgrade().then(function () {
+        localStorage.setItem(UPGRADE_KEY, "done");
+        $("#unlockPromptMsg").text("Updated. Device unlock now uses this phone's own lock.");
+        setTimeout(closePrompt, 1400);
+      }, function (error) {
+        $("#unlockPromptMsg").text(window.DGBLock.friendly(error) + " Device unlock still works as before.");
+        $btn.prop("disabled", false).text("Try again");
+      }).then(function () { promptBusy = false; });
+      return;
+    }
     window.DGBLock.setup().then(function (cfg) {
       promptAnswered("done");
       $("#unlockPromptMsg").text(cfg && cfg.mode === "prf"
@@ -739,6 +773,11 @@ $(function () {
   });
   $("#unlockPromptLater").on("click", function () {
     if (promptBusy) { return; }
+    if (upgradeMode) {
+      localStorage.setItem(UPGRADE_KEY, "declined"); // Settings keeps an "Update" button
+      closePrompt();
+      return;
+    }
     promptAnswered("declined");
     closePrompt();
   });
@@ -772,10 +811,14 @@ $(function () {
       tab.kind = doc && doc.isReal ? "real" : "missing";
       tab.detailsHtml = doc && doc.isReal ? detailsHtml(doc) : "";
     });
+    // Phones: full screen + landscape. Must run now, inside the tap
+    // (browsers only allow full screen straight after a tap). See landscape.js.
+    if (window.DGBLandscape) { window.DGBLandscape.enter(); }
     // The viewer (and pdf.js) are loaded the first time they're needed.
     window.DGBLoad.use("viewer").then(function () {
       window.DGBViewer.open({ start: start, tabs: tabs });
     }, function (error) {
+      if (window.DGBLandscape) { window.DGBLandscape.exit(); }
       if (window.dgbToast) { window.dgbToast("Couldn't open the viewer", " " + error.message); }
     });
   }

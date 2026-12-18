@@ -2,7 +2,7 @@
  * Lock screen (index.html).
  *  - No documents saved yet: "Let's Get Started" (onboarding), as before.
  *  - Documents saved, Device unlock ON: "Unlock" asks the phone's lock
- *    (face, fingerprint or PIN), then opens the dashboard.
+ *    (pattern, PIN, fingerprint or face), then opens the dashboard.
  *  - Documents saved, Device unlock OFF: "Open my glove box", plus a link to
  *    turn on Device unlock in Settings.
  *  - "Can't unlock? Reset glove box" is the only way back in if the passkey
@@ -60,7 +60,7 @@
     } else if (params.get("locked") === "timeout") {
       msg.textContent = "Locked after 5 minutes away. Unlock to continue.";
     } else if (params.get("locked")) {
-      msg.textContent = "Locked. Use your face, fingerprint or phone PIN to open.";
+      msg.textContent = "Locked. Use this phone's lock (pattern, PIN, fingerprint or face) to open.";
     }
 
     var busy = false;

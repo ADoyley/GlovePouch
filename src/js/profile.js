@@ -96,7 +96,7 @@ $(function () {
   });
 
   /* ---------- Step 2: Device unlock (on by default) ----------
-   * "Use my fingerprint, face or PIN" is already selected, so one tap on
+   * "Use this phone's lock" is already selected, so one tap on
    * "Set up Device unlock" asks the phone (WebAuthn passkey, device-lock.js).
    * If the phone can't do it, or setup fails or is cancelled, we say so
    * plainly and the person carries on without it (never stuck here).
@@ -145,6 +145,7 @@ $(function () {
       canUnlock = ok;
       $go.prop("disabled", false);
       if (ok) {
+        $("#unlockKeyNote").text(window.DGBLock.keyNote()); // iPhone: says iCloud Keychain
         // Fetch the passkey code now, so the phone's prompt appears straight after the tap.
         window.DGBLock.preload();
       } else {
@@ -158,7 +159,7 @@ $(function () {
     canUnlock = false;
     $("#unlockOptOn input").prop({ disabled: true, checked: false });
     $("#unlockOptOff input").prop("checked", true);
-    $("#unlockOnText").text("Not available on this phone or browser. It needs a screen lock (fingerprint, face or PIN), and the app opened over https.");
+    $("#unlockOnText").text("Not available on this phone or browser. It needs a screen lock (pattern, PIN, fingerprint or face), and the app opened over https.");
     showFallback("Device unlock isn't available here", "This phone or browser can't let the app use its lock.");
     updateButton();
   }
